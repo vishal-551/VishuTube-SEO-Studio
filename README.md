@@ -125,6 +125,9 @@ server/       Express API
 electron/     Desktop shell scaffold
 render.yaml   Render service configuration
 .env.example  Backend environment variable reference
+LICENSE       MIT license
+SECURITY.md   Security reporting guidance
+PRIVACY.md    Current data handling notice
 ```
 
 ## License
