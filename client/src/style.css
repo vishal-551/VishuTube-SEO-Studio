@@ -7,3 +7,6 @@
 
 .page-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.page-heading-actions{gap:6px}.page-heading-actions .secondary-button,.page-heading-actions .outline-button{padding:8px 9px;font-size:9px}}
+
+.settings-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.settings-actions .primary-button,.settings-actions .secondary-button{min-height:36px}
