@@ -1,6 +1,6 @@
-# VishuTube SEO Studio
+# Your SEO
 
-An AI-ready YouTube creator workspace for planning and organizing video metadata. The web interface includes a responsive dashboard, SEO workflows, keyword ideation, title and description drafting, tags and hashtags, video analysis preparation, channel planning, local saved work, and workspace settings.
+An AI-ready YouTube creator workspace for planning and organizing video metadata. The web interface includes a responsive dashboard, SEO workflows, keyword ideation, title and description drafting, tags and hashtags, channel audit and video analysis preparation, channel planning, local saved work, and workspace settings.
 
 ## Current build status
 
@@ -11,7 +11,7 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 - Title Generator
 - Description Builder
 - Tags & Hashtags
-- Video Analyzer interface
+- Channel Audit interface
 - Channel Planner
 - Saved Work and History
 - Email/password account registration and sign-in UI
@@ -29,7 +29,7 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 - JWT and bcrypt authentication routes
 - Per-account saved asset storage with owner-scoped read/delete operations and rate-limited auth endpoints
 - OpenAI-compatible generation endpoints
-- YouTube Data API public video metadata endpoint
+- YouTube Data API public channel audit and video metadata endpoints
 - The API service can boot without credentials so the frontend can be deployed first. Database-backed accounts and live API operations remain unavailable until configured.
 
 ## Stack
