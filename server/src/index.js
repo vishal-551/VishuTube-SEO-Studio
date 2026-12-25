@@ -51,6 +51,71 @@ app.post('/api/seo/generate',async(req,res)=>{try{
 }catch(e){res.status(500).json({error:e.message||'AI generation failed.'});}});
 app.post('/api/seo/keywords',async(req,res)=>{try{const topic=String(req.body.topic||'').trim().slice(0,1500);if(!topic)return res.status(400).json({error:'Enter a seed topic.'});const result=await askAI('Return JSON with primaryKeyword, keywordIdeas (20), longTailKeywords (10), searchIntents (objects with keyword and intent), contentAngles (5), note. These are brainstormed ideas only; never invent search volume or difficulty.',`YouTube keyword ideas for ${topic}; format ${req.body.contentType||'video'}; language ${req.body.language||'English'}.`,.4);res.json({result});}catch(e){res.status(500).json({error:e.message||'Keyword research failed.'});}});
 app.post('/api/seo/ideas',async(req,res)=>{try{const topic=String(req.body.topic||'').trim().slice(0,1500);if(!topic)return res.status(400).json({error:'Enter a topic.'});const result=await askAI('Return JSON with ideas (10 specific YouTube video ideas), audience, positioning, cautions (3). Never promise views or virality.',`Create content and positioning ideas for ${topic}. Output language: ${req.body.language||'English'}.`,.8);res.json({result});}catch(e){res.status(500).json({error:e.message||'Idea generation failed.'});}});
+
+// Analyze a public YouTube channel and produce an evidence-based channel audit.
+app.post('/api/seo/channel-audit',async(req,res)=>{
+  try {
+    if(!process.env.YOUTUBE_API_KEY) return res.status(503).json({error:'YOUTUBE_API_KEY is not configured on the server.'});
+    const input=String(req.body.channelUrl||'').trim();
+    if(!input) return res.status(400).json({error:'Paste a YouTube channel URL or @handle.'});
+    let channelId='';
+    let handle='';
+    const handleMatch=input.match(/@([A-Za-z0-9._-]+)/);
+    const idMatch=input.match(/(?:channel\/)(UC[A-Za-z0-9_-]{20,})/);
+    if(idMatch) channelId=idMatch[1];
+    else if(handleMatch) handle=handleMatch[1];
+    else if(/^UC[A-Za-z0-9_-]{20,}$/.test(input)) channelId=input;
+    else return res.status(400).json({error:'Use a channel URL containing /channel/UC… or a YouTube @handle URL.'});
+
+    const base='https://www.googleapis.com/youtube/v3/';
+    const query=channelId?'channels?part=snippet,statistics,contentDetails&id='+encodeURIComponent(channelId):'channels?part=snippet,statistics,contentDetails&forHandle='+encodeURIComponent(handle);
+    const cr=await fetch(base+query+'&key='+process.env.YOUTUBE_API_KEY);
+    const cd=await cr.json();
+    if(!cr.ok) return res.status(502).json({error:cd.error?.message||'YouTube channel lookup failed.'});
+    const channel=cd.items?.[0];
+    if(!channel) return res.status(404).json({error:'Channel not found. Check the URL or handle and try again.'});
+    const uploads=channel.contentDetails?.relatedPlaylists?.uploads;
+    let videos=[];
+    if(uploads){
+      const pr=await fetch(base+'playlistItems?part=snippet,contentDetails&playlistId='+encodeURIComponent(uploads)+'&maxResults=10&key='+process.env.YOUTUBE_API_KEY);
+      const pd=await pr.json();
+      if(pr.ok) videos=(pd.items||[]).map(v=>({id:v.contentDetails?.videoId,title:v.snippet?.title||'',publishedAt:v.contentDetails?.videoPublishedAt||v.snippet?.publishedAt||null,description:(v.snippet?.description||'').slice(0,500)})).filter(v=>v.id);
+    }
+    if(videos.length){
+      const ids=videos.map(v=>v.id).join(',');
+      const vr=await fetch(base+'videos?part=statistics,contentDetails&id='+encodeURIComponent(ids)+'&key='+process.env.YOUTUBE_API_KEY);
+      const vd=await vr.json();
+      if(vr.ok){
+        const stats=new Map((vd.items||[]).map(v=>[v.id,v.statistics||{}]));
+        videos=videos.map(v=>({...v,views:Number(stats.get(v.id)?.viewCount||0),likes:Number(stats.get(v.id)?.likeCount||0),comments:Number(stats.get(v.id)?.commentCount||0)}));
+      }
+    }
+    const subs=Number(channel.statistics?.subscriberCount||0);
+    const views=Number(channel.statistics?.viewCount||0);
+    const videoCount=Number(channel.statistics?.videoCount||0);
+    const recentViews=videos.map(v=>v.views||0);
+    const avgRecentViews=recentViews.length?Math.round(recentViews.reduce((a,b)=>a+b,0)/recentViews.length):0;
+    const recentTitles=videos.map(v=>v.title);
+    let recommendations={
+      summary:'Public channel data collected. Configure AI_API_KEY to generate a deeper personalized strategy.',
+      strengths:['Channel metadata is available for a baseline audit.'],
+      opportunities:['Review recent titles for a consistent viewer promise.','Build topic clusters around the strongest recurring subjects.','Compare recent video performance with the channel baseline.'],
+      actionPlan:['Refresh the next upload title and opening description.','Create one follow-up video based on a recent topic.','Review the next 10 uploads and compare public view counts.']
+    };
+    if(process.env.AI_API_KEY){
+      try {
+        recommendations=await askAI(
+          'You are a rigorous YouTube channel strategist. Return JSON with summary, strengths (3), opportunities (5), contentPillars (3), nextVideoIdeas (5 objects with title, rationale, keyword), titleImprovements (5 objects with currentTitle, suggestedTitle, reason), actionPlan (7 specific actions), limitations. Use only supplied public data. Do not claim CTR, retention, impressions, demographics, revenue or causal predictions. Mark hypotheses as hypotheses.',
+          JSON.stringify({channel:{title:channel.snippet?.title,description:(channel.snippet?.description||'').slice(0,2500),publishedAt:channel.snippet?.publishedAt,country:channel.snippet?.country,subscriberCount:subs,totalViews:views,totalVideos:videoCount},recentVideos:videos,averageRecentViews:avgRecentViews}),
+          .35
+        );
+      } catch(e) { recommendations={...recommendations,aiNotice:'AI analysis unavailable: '+e.message}; }
+    }
+    const report={channel:{id:channel.id,title:channel.snippet?.title,description:channel.snippet?.description||'',customUrl:channel.snippet?.customUrl||'',publishedAt:channel.snippet?.publishedAt,thumbnail:channel.snippet?.thumbnails?.high?.url||channel.snippet?.thumbnails?.default?.url||''},metrics:{subscribers:subs,totalViews:views,totalVideos:videoCount,averageViewsLatestVideos:avgRecentViews,latestVideosAnalyzed:videos.length,hiddenSubscriberCount:Boolean(channel.statistics?.hiddenSubscriberCount)},recentVideos,recommendations,source:'YouTube Data API v3 public channel/video data',limitations:['Public data does not include impressions, click-through rate, audience retention, watch time by viewer segment, revenue or private demographics.','Recent video view counts are snapshots, not a measure of video quality or causal channel growth.','Keyword demand and competitor performance are not measured by this report.']};
+    res.json({result:report});
+  } catch(e) { res.status(500).json({error:e.message||'Channel audit failed.'}); }
+});
+
 app.post('/api/seo/analyze',async(req,res)=>{try{const match=String(req.body.url||'').match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);if(!match)return res.status(400).json({error:'Enter a valid YouTube video URL.'});if(!process.env.YOUTUBE_API_KEY)return res.status(503).json({error:'YOUTUBE_API_KEY is not configured on the server.'});const response=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id='+match[1]+'&key='+process.env.YOUTUBE_API_KEY);const data=await response.json();if(!response.ok)return res.status(502).json({error:data.error?.message||'YouTube API request failed.'});if(!data.items?.length)return res.status(404).json({error:'Video not found or not public.'});const v=data.items[0];res.json({result:{title:v.snippet.title,description:v.snippet.description,channel:v.snippet.channelTitle,tags:v.snippet.tags||[],publishedAt:v.snippet.publishedAt,views:v.statistics.viewCount||'0',likes:v.statistics.likeCount||'Not available',commentCount:v.statistics.commentCount||'Not available',note:'Public metadata only. Private impressions, CTR and retention require authorized YouTube Analytics access.'}});}catch(e){res.status(500).json({error:e.message||'Video analysis failed.'});}});
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:'Unexpected server error.'});});
 const port=Number(process.env.PORT||4000);
