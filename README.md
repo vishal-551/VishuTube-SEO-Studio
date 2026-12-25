@@ -15,6 +15,7 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 - Channel Planner
 - Saved Work and History
 - Email/password account registration and sign-in UI
+- Account deletion and per-asset delete controls
 - Account-isolated cloud saved assets when MongoDB and backend are configured
 - Setup wizard and backend URL configuration
 - JSON export and copy actions
@@ -104,7 +105,11 @@ Never put provider secrets in Vite variables or browser storage. Only the non-se
 - Browser-local history is not yet cloud-synced. Email verification, password reset, OAuth sign-in and account deletion are not implemented.
 - Do not deploy account features until you have configured MongoDB Atlas, a strong JWT secret, HTTPS and the allowed frontend origin.
 
-## Build verification\n\nA GitHub Actions workflow is configured to install dependencies, check backend JavaScript syntax and build the frontend. A separate Windows workflow packages NSIS and portable EXE artifacts. A successful CI run and downloadable release artifact have not yet been confirmed.\n\n## Important limitations
+## Build verification
+
+A GitHub Actions workflow is configured to install dependencies, check backend JavaScript syntax and build the frontend. A separate Windows workflow packages NSIS and portable EXE artifacts. A successful CI run and downloadable release artifact have not yet been confirmed.
+
+## Important limitations
 
 - Keyword ideas are brainstormed suggestions, not measured search volume or difficulty.
 - Public YouTube Data API metadata does not expose private impressions, CTR or audience retention.
