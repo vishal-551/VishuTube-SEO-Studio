@@ -230,7 +230,7 @@ function App() {
   }
   function exportCurrent() {
     if (!result) return;
-    const blob = new Blob([JSON.stringify({ title: resultTitle, topic, createdAt: new Date().toISOString(), result }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ title: resultTitle, topic: tab === 'Video Analyzer' ? videoUrl : topic, createdAt: new Date().toISOString(), result }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
     a.href = url; a.download = 'vishutube-seo-result.json'; a.click(); URL.revokeObjectURL(url);
   }
