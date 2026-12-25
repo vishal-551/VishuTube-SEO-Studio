@@ -12,6 +12,7 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 - Description Builder
 - Tags & Hashtags
 - Channel Audit interface
+- Public competitor channel comparison (2–3 channels, recent public uploads and optional AI insights)
 - Channel Planner
 - Saved Work and History
 - Email/password account registration and sign-in UI
@@ -85,7 +86,7 @@ The repository includes `render.yaml` for:
 - `your-seo-web`: static React/Vite frontend
 - `your-seo-api`: Node/Express API
 
-The frontend can be used in Demo Mode with no API URL. The API endpoint is injected automatically by the Render Blueprint. Users never configure an API URL in the website.
+The frontend can be used in Demo Mode with no API URL. The API endpoint is injected automatically by the Render Blueprint. Users never configure an API URL in the website. Render services deploy on each commit after the Blueprint has been provisioned.
 
 The backend needs these environment variables for full functionality:
 - `MONGODB_URI`: MongoDB Atlas connection string

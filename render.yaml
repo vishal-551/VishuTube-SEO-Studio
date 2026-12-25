@@ -3,7 +3,7 @@ services:
     name: your-seo-api
     runtime: node
     plan: free
-    autoDeployTrigger: off
+    autoDeployTrigger: commit
     rootDir: server
     buildCommand: npm install
     startCommand: npm start

@@ -1,6 +1,8 @@
 # Deployment checklist
 
 ## Render blueprint
+
+The Blueprint injects the API host into the frontend build and enables deploy-on-commit for both services. Users do not enter API URLs or provider keys in the website.
 1. Push this repository to GitHub (already connected).
 2. In Render, choose **New > Blueprint** and select this repository. Review the services in render.yaml.
 3. Create a MongoDB database (MongoDB Atlas or another managed MongoDB) and set MONGODB_URI on the API service.
