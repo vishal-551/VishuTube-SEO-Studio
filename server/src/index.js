@@ -116,6 +116,47 @@ app.post('/api/seo/channel-audit',async(req,res)=>{
   } catch(e) { res.status(500).json({error:e.message||'Channel audit failed.'}); }
 });
 
+
+app.post('/api/seo/competitor-compare',async(req,res)=>{
+  try {
+    if(!process.env.YOUTUBE_API_KEY) return res.status(503).json({error:'Channel comparison is not configured on the server yet.'});
+    const inputs=Array.isArray(req.body.channelUrls)?req.body.channelUrls.slice(0,3).map(v=>String(v||'').trim()).filter(Boolean):[];
+    if(inputs.length<2) return res.status(400).json({error:'Enter at least two channel URLs or @handles (maximum three).'});
+    const base='https://www.googleapis.com/youtube/v3/';
+    const reports=[];
+    for(const input of inputs){
+      const hm=input.match(/@([A-Za-z0-9._-]+)/), im=input.match(/(?:channel\/)(UC[A-Za-z0-9_-]{20,})/);
+      const id=im?.[1]||(/^UC[A-Za-z0-9_-]{20,}$/.test(input)?input:'');
+      if(!id&&!hm) return res.status(400).json({error:'Each entry must be a /channel/UC… URL or @handle.'});
+      const q=id?'id='+encodeURIComponent(id):'forHandle='+encodeURIComponent(hm[1]);
+      const cr=await fetch(base+'channels?part=snippet,statistics,contentDetails&'+q+'&key='+process.env.YOUTUBE_API_KEY);
+      const cd=await cr.json();
+      if(!cr.ok) return res.status(502).json({error:cd.error?.message||'YouTube channel lookup failed.'});
+      const ch=cd.items?.[0]; if(!ch) return res.status(404).json({error:'One of the channels could not be found.'});
+      const playlist=ch.contentDetails?.relatedPlaylists?.uploads;
+      let videos=[];
+      if(playlist){
+        const pr=await fetch(base+'playlistItems?part=snippet,contentDetails&playlistId='+encodeURIComponent(playlist)+'&maxResults=5&key='+process.env.YOUTUBE_API_KEY);
+        const pd=await pr.json();
+        if(pr.ok) videos=(pd.items||[]).map(v=>({id:v.contentDetails?.videoId,title:v.snippet?.title||'',publishedAt:v.contentDetails?.videoPublishedAt||v.snippet?.publishedAt||null})).filter(v=>v.id);
+      }
+      if(videos.length){
+        const vr=await fetch(base+'videos?part=statistics&id='+videos.map(v=>v.id).join(',')+'&key='+process.env.YOUTUBE_API_KEY);
+        const vd=await vr.json();
+        if(vr.ok){const stats=new Map((vd.items||[]).map(v=>[v.id,v.statistics||{}]));videos=videos.map(v=>({...v,views:Number(stats.get(v.id)?.viewCount||0)}));}
+      }
+      const st=ch.statistics||{};
+      reports.push({channelId:ch.id,title:ch.snippet?.title||'Untitled channel',customUrl:ch.snippet?.customUrl||'',publishedAt:ch.snippet?.publishedAt||null,subscribers:Number(st.subscriberCount||0),totalViews:Number(st.viewCount||0),totalVideos:Number(st.videoCount||0),averageRecentViews:videos.length?Math.round(videos.reduce((a,v)=>a+v.views,0)/videos.length):0,recentVideos:videos});
+    }
+    let insights={summary:'Public channel metrics compared. Configure the AI provider on the server for deeper strategic recommendations.',observations:['Compare recent video views relative to each channel size.','Review upload cadence and recurring topics.'],opportunities:['Study topic gaps and create original videos for underserved viewer questions.'],limitations:['This comparison uses public metadata only; it does not reveal private CTR, retention, impressions or revenue.']};
+    if(process.env.AI_API_KEY){
+      try{insights=await askAI('You are a careful YouTube competitive research analyst. Return JSON with summary, observations (4), opportunities (5), recommendedExperiments (3), limitations. Use only provided public metrics; do not claim causal advantages or private analytics. Flag small-sample limitations.',JSON.stringify(reports),.3);}
+      catch(e){insights.aiNotice='AI comparison unavailable: '+e.message;}
+    }
+    res.json({result:{channels:reports,insights,method:'Public YouTube channel statistics and latest five uploads per channel.',limitations:['Public data only. Private impressions, CTR, retention, demographics and revenue are unavailable.','Recent views are snapshots and can change. Small samples should not be treated as proof of performance.']}});
+  } catch(e) {res.status(500).json({error:e.message||'Channel comparison failed.'});}
+});
+
 app.post('/api/seo/analyze',async(req,res)=>{try{const match=String(req.body.url||'').match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);if(!match)return res.status(400).json({error:'Enter a valid YouTube video URL.'});if(!process.env.YOUTUBE_API_KEY)return res.status(503).json({error:'YOUTUBE_API_KEY is not configured on the server.'});const response=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id='+match[1]+'&key='+process.env.YOUTUBE_API_KEY);const data=await response.json();if(!response.ok)return res.status(502).json({error:data.error?.message||'YouTube API request failed.'});if(!data.items?.length)return res.status(404).json({error:'Video not found or not public.'});const v=data.items[0];res.json({result:{title:v.snippet.title,description:v.snippet.description,channel:v.snippet.channelTitle,tags:v.snippet.tags||[],publishedAt:v.snippet.publishedAt,views:v.statistics.viewCount||'0',likes:v.statistics.likeCount||'Not available',commentCount:v.statistics.commentCount||'Not available',note:'Public metadata only. Private impressions, CTR and retention require authorized YouTube Analytics access.'}});}catch(e){res.status(500).json({error:e.message||'Video analysis failed.'});}});
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:'Unexpected server error.'});});
 const port=Number(process.env.PORT||4000);

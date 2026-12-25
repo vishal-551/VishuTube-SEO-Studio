@@ -16,7 +16,7 @@ const NAV = [
   { group: 'WORKSPACE', items: [
     ['Overview', LayoutDashboard], ['SEO Studio', Sparkles], ['Keyword Lab', Search],
     ['Title Generator', WandSparkles], ['Description Builder', FileText],
-    ['Tags & Hashtags', Hash], ['Channel Audit', BarChart3], ['Channel Planner', Clapperboard]
+    ['Tags & Hashtags', Hash], ['Channel Audit', BarChart3], ['Competitor Compare', TrendingUp], ['Channel Planner', Clapperboard]
   ]},
   { group: 'LIBRARY', items: [['Saved Work', Bookmark], ['History', History]] },
   { group: 'PREFERENCES', items: [['Settings', Settings], ['Help & Guide', CircleHelp]] }
@@ -152,6 +152,7 @@ function App() {
     'Description Builder': 'Draft structured descriptions and chapter placeholders.',
     'Tags & Hashtags': 'Organize relevant metadata without keyword stuffing.',
     'Channel Audit': 'Audit your YouTube channel and get a personalized growth roadmap.',
+    'Competitor Compare': 'Compare public channel positioning, publishing patterns and recent video performance.',
     'Channel Planner': 'Turn your channel goals into a practical publishing rhythm.',
     'Saved Work': 'Your locally saved creator assets.',
     History: 'Recent work created in this browser.',
@@ -160,18 +161,19 @@ function App() {
   }[tab] || 'Your creator workspace.';
 
   async function generate() {
-    if (tab === 'Channel Audit' ? !videoUrl.trim() : !topic.trim()) { setNotice(tab === 'Channel Audit' ? 'Enter a YouTube channel URL or @handle to continue.' : 'Enter a video topic to continue.'); return; }
+    if (['Channel Audit','Competitor Compare'].includes(tab) ? !videoUrl.trim() : !topic.trim()) { setNotice(['Channel Audit','Competitor Compare'].includes(tab) ? 'Enter YouTube channel URLs or @handles to continue.' : 'Enter a video topic to continue.'); return; }
     if (apiConfigured && !authToken) { setNotice('Sign in or create an account to use live AI and YouTube services.'); setShowAuth(true); return; }
     setBusy(true); setNotice('');
     const route = {
       'Keyword Lab': '/seo/keywords',
       'Channel Audit': '/seo/channel-audit',
+      'Competitor Compare': '/seo/competitor-compare',
       'Channel Planner': '/seo/ideas'
     }[tab] || '/seo/generate';
     try {
       let data;
       if (apiConfigured) {
-        const body = tab === 'Channel Audit' ? { channelUrl: videoUrl } : { topic, contentType: format, tone: style, language, tool: tab };
+        const body = tab === 'Channel Audit' ? { channelUrl: videoUrl } : tab === 'Competitor Compare' ? { channelUrls: videoUrl.split(/\\n/).map(v => v.trim()).filter(Boolean) } : { topic, contentType: format, tone: style, language, tool: tab };
         const response = await fetch(apiUrl.replace(/\/$/, '') + route, {
           method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body)
         });
@@ -184,7 +186,7 @@ function App() {
       }
       setResult(data);
       setResultTitle(tab);
-      setHistory(old => [{ id: Date.now(), title: tab, topic: tab === 'Channel Audit' ? videoUrl : topic, date: new Date().toLocaleString(), data }, ...old].slice(0, 30));
+      setHistory(old => [{ id: Date.now(), title: tab, topic: ['Channel Audit','Competitor Compare'].includes(tab) ? videoUrl : topic, date: new Date().toLocaleString(), data }, ...old].slice(0, 30));
       if (!apiConfigured) setNotice('Preview generated in Demo Mode. Live services are managed by Your SEO.');
     } catch (error) {
       setNotice(error.message + ' Please try again later.');
@@ -199,7 +201,7 @@ function App() {
     if (!result) return;
     if (authToken && apiConfigured) {
       try {
-        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic: tab === 'Channel Audit' ? videoUrl : topic, data: result }) });
+        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic: ['Channel Audit','Competitor Compare'].includes(tab) ? videoUrl : topic, data: result }) });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Cloud save failed.');
         setCloudSaved(old => [payload.asset, ...old]); setNotice('Saved to your account workspace.'); return;
@@ -274,7 +276,7 @@ function App() {
   const displaySaved = currentUser ? cloudSaved : saved;
   const visibleSaved = useMemo(() => displaySaved.filter(item => (item.title + ' ' + item.topic).toLowerCase().includes(search.toLowerCase())), [displaySaved, search]);
   const visibleHistory = useMemo(() => history.filter(item => (item.title + ' ' + item.topic).toLowerCase().includes(search.toLowerCase())), [history, search]);
-  const toolTabs = ['SEO Studio', 'Keyword Lab', 'Title Generator', 'Description Builder', 'Tags & Hashtags', 'Channel Audit', 'Channel Planner'];
+  const toolTabs = ['SEO Studio', 'Keyword Lab', 'Title Generator', 'Description Builder', 'Tags & Hashtags', 'Channel Audit', 'Competitor Compare', 'Channel Planner'];
   const isTool = toolTabs.includes(tab);
 
   return <div className="shell">
@@ -296,12 +298,12 @@ function App() {
           <div className="metrics-grid"><Metric icon={WandSparkles} label="CREATOR TOOLS" value="7" note="Ready to explore"/><Metric icon={Bookmark} label="SAVED ASSETS" value={String(displaySaved.length)} note={currentUser ? 'Synced to your account' : 'Stored on this device'}/><Metric icon={Activity} label="RECENT RUNS" value={String(history.length)} note="Local workspace history"/><Metric icon={Gauge} label="WORKSPACE MODE" value={apiConfigured ? 'Live' : 'Preview'} note={apiConfigured ? 'Connected services' : 'Sample data only'}/></div>
           <div className="section-header"><div><h2>Quick launch</h2><p>Choose a workflow to get started.</p></div><span className="subtle-label">POPULAR WORKFLOWS</span></div>
           <div className="quick-grid"><QuickCard icon={Sparkles} title="SEO Studio" desc="Titles, descriptions, tags and publishing checklist." onClick={() => openTool('SEO Studio')}/><QuickCard icon={Search} title="Keyword Lab" desc="Primary phrases, long-tail ideas and search intent." onClick={() => openTool('Keyword Lab')}/><QuickCard icon={WandSparkles} title="Title Generator" desc="Explore multiple accurate title directions." onClick={() => openTool('Title Generator')}/><QuickCard icon={BarChart3} title="Channel Audit" desc="Prepare to inspect public video metadata." onClick={() => openTool('Channel Audit')}/></div>
-          <div className="bottom-grid"><div className="surface-card"><div className="card-heading"><div><h3>Recent activity</h3><p>Your latest workspace actions.</p></div><button className="text-button" onClick={() => openTool('History')}>View history <ArrowRight size={13}/></button></div>{history.length ? history.slice(0,4).map(item => <ActivityRow key={item.id} item={item} onClick={() => {setResult(item.data);setResultTitle(item.title);if(item.title==='Channel Audit')setVideoUrl(item.topic);else setTopic(item.topic);setTab(item.title);}}/>) : <EmptyState icon={Clock3} title="Nothing here yet" text="Your generated work will appear here."/>}</div><div className="surface-card setup-card"><div className="card-heading"><div><h3>Setup checklist</h3><p>Your account and tools are managed here.</p></div><ShieldCheck size={20} className="green-icon"/></div><SetupStep done title="Workspace interface" detail="Ready to use"/><SetupStep done={setupDone} title="Workspace preferences" detail={setupDone ? 'Saved on this device' : 'Optional setup'}/><SetupStep done={apiConfigured} title="Live analysis" detail={apiConfigured ? 'Connected' : 'Preview environment'}/><SetupStep done title="Private integrations" detail="Managed securely on the server"/></div></div>
+          <div className="bottom-grid"><div className="surface-card"><div className="card-heading"><div><h3>Recent activity</h3><p>Your latest workspace actions.</p></div><button className="text-button" onClick={() => openTool('History')}>View history <ArrowRight size={13}/></button></div>{history.length ? history.slice(0,4).map(item => <ActivityRow key={item.id} item={item} onClick={() => {setResult(item.data);setResultTitle(item.title);if(['Channel Audit','Competitor Compare'].includes(item.title))setVideoUrl(item.topic);else setTopic(item.topic);setTab(item.title);}}/>) : <EmptyState icon={Clock3} title="Nothing here yet" text="Your generated work will appear here."/>}</div><div className="surface-card setup-card"><div className="card-heading"><div><h3>Setup checklist</h3><p>Your account and tools are managed here.</p></div><ShieldCheck size={20} className="green-icon"/></div><SetupStep done title="Workspace interface" detail="Ready to use"/><SetupStep done={setupDone} title="Workspace preferences" detail={setupDone ? 'Saved on this device' : 'Optional setup'}/><SetupStep done={apiConfigured} title="Live analysis" detail={apiConfigured ? 'Connected' : 'Preview environment'}/><SetupStep done title="Private integrations" detail="Managed securely on the server"/></div></div>
         </>}
 
         {isTool && <><div className="tool-layout"><div className="surface-card input-card"><div className="card-heading"><div><h2>{tab === 'SEO Studio' ? 'Build your SEO package' : tab}</h2><p>Start with the topic. You can refine the output before publishing.</p></div><span className="ai-badge"><Sparkles size={13}/> WORKFLOW</span></div>
-          {tab === 'Channel Audit' ? <><label className="field-label">YOUTUBE CHANNEL URL OR @HANDLE</label><input className="text-input" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://www.youtube.com/@yourchannel"/><div className="helper-text">Add your channel link to audit public channel stats, your latest videos and personalized growth opportunities. Requires YouTube Data API setup.</div></> : <><label className="field-label">VIDEO TOPIC OR WORKING TITLE</label><textarea className="topic-input" value={topic} onChange={e => setTopic(e.target.value)} placeholder="Example: Beginner photography guide, home workout basics, product review..."/><div className="field-row"><div><label className="field-label">CONTENT FORMAT</label><select className="text-input" value={format} onChange={e => setFormat(e.target.value)}><option>YouTube video</option><option>YouTube Shorts</option><option>Gaming video</option><option>Vlog</option><option>Tutorial</option><option>Review</option><option>Podcast</option><option>Education</option></select></div><div><label className="field-label">OPTIMIZATION STYLE</label><select className="text-input" value={style} onChange={e => setStyle(e.target.value)}><option>Balanced SEO</option><option>Search focused</option><option>Curiosity driven</option><option>Clear and descriptive</option></select></div><div><label className="field-label">OUTPUT LANGUAGE</label><select className="text-input" value={language} onChange={e => setLanguage(e.target.value)}><option>English</option><option>Hindi</option><option>Spanish</option><option>Portuguese</option><option>French</option><option>Arabic</option><option>Japanese</option><option>Indonesian</option><option>German</option><option>Italian</option></select></div></div></>}
-          <div className="generate-row"><button className="primary-button" disabled={busy} onClick={generate}><Sparkles size={16}/>{busy ? 'Preparing…' : tab === 'Keyword Lab' ? 'Explore keywords' : tab === 'Channel Audit' ? 'Audit my channel' : tab === 'Channel Planner' ? 'Build content plan' : 'Generate assets'} <ArrowRight size={15}/></button><span><ShieldCheck size={13}/> Review every suggestion before publishing</span></div><div className="demo-note"><i/> {apiConfigured ? 'Your request is processed securely by Your SEO.' : 'Preview mode: sample outputs only; live analysis is available on the deployed website.'}</div></div>
+          {['Channel Audit','Competitor Compare'].includes(tab) ? <><label className="field-label">{tab === 'Channel Audit' ? 'YOUTUBE CHANNEL URL OR @HANDLE' : 'CHANNEL URLS OR @HANDLES (ONE PER LINE)'}</label>{tab === 'Channel Audit' ? <input className="text-input" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://www.youtube.com/@yourchannel"/> : <textarea className="topic-input" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder={'https://www.youtube.com/@channel1\\nhttps://www.youtube.com/@channel2\\nhttps://www.youtube.com/@channel3'}/>}<div className="helper-text">{tab === 'Channel Audit' ? 'Audit public channel stats, latest videos and growth opportunities.' : 'Compare up to 3 public channels using subscriber counts, upload activity and recent public video views.'}</div></> : <><label className="field-label">VIDEO TOPIC OR WORKING TITLE</label><textarea className="topic-input" value={topic} onChange={e => setTopic(e.target.value)} placeholder="Example: Beginner photography guide, home workout basics, product review..."/><div className="field-row"><div><label className="field-label">CONTENT FORMAT</label><select className="text-input" value={format} onChange={e => setFormat(e.target.value)}><option>YouTube video</option><option>YouTube Shorts</option><option>Gaming video</option><option>Vlog</option><option>Tutorial</option><option>Review</option><option>Podcast</option><option>Education</option></select></div><div><label className="field-label">OPTIMIZATION STYLE</label><select className="text-input" value={style} onChange={e => setStyle(e.target.value)}><option>Balanced SEO</option><option>Search focused</option><option>Curiosity driven</option><option>Clear and descriptive</option></select></div><div><label className="field-label">OUTPUT LANGUAGE</label><select className="text-input" value={language} onChange={e => setLanguage(e.target.value)}><option>English</option><option>Hindi</option><option>Spanish</option><option>Portuguese</option><option>French</option><option>Arabic</option><option>Japanese</option><option>Indonesian</option><option>German</option><option>Italian</option></select></div></div></>}
+          <div className="generate-row"><button className="primary-button" disabled={busy} onClick={generate}><Sparkles size={16}/>{busy ? 'Preparing…' : tab === 'Keyword Lab' ? 'Explore keywords' : tab === 'Channel Audit' ? 'Audit my channel' : tab === 'Competitor Compare' ? 'Compare channels' : tab === 'Channel Planner' ? 'Build content plan' : 'Generate assets'} <ArrowRight size={15}/></button><span><ShieldCheck size={13}/> Review every suggestion before publishing</span></div><div className="demo-note"><i/> {apiConfigured ? 'Your request is processed securely by Your SEO.' : 'Preview mode: sample outputs only; live analysis is available on the deployed website.'}</div></div>
           <div className="side-info-card"><div className="info-icon"><Lightbulb size={18}/></div><h3>{tab === 'Channel Audit' ? 'Your channel audit' : 'A better upload starts here'}</h3><p>{tab === 'Channel Audit' ? 'We review public channel information and recent uploads. Private CTR, retention and revenue require authorized YouTube Analytics access.' : 'Keep the topic specific, make the viewer benefit clear and ensure every title accurately represents the video.'}</p><div className="info-divider"/><div className="mini-tip"><Check size={14}/> Avoid keyword stuffing</div><div className="mini-tip"><Check size={14}/> Write for real viewers</div><div className="mini-tip"><Check size={14}/> Validate before publishing</div></div></div>
           {result && <ResultPanel result={result} title={resultTitle} onCopy={copyText} onSave={saveCurrent} onExport={exportCurrent} onClear={clearResult}/>}
         </>}
