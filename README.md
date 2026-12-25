@@ -35,8 +35,8 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 
 - Frontend: React 18, Vite, Lucide
 - Backend: Node.js, Express
-- Database: MongoDB Atlas (planned integration/configuration)
-- AI: OpenAI-compatible API (planned integration/configuration)
+- Database: MongoDB Atlas / Mongoose (account storage implemented; requires configuration)
+- AI: OpenAI-compatible API (server endpoint implemented; requires provider key)
 - Hosting: Render Blueprint configuration
 - Desktop shell: Electron scaffold
 
@@ -76,7 +76,7 @@ npm install
 npm run desktop
 ```
 
-This launches the built local web interface in an Electron window. A distributable installer (Windows/macOS/Linux packaging and signing) is a separate release step and is not configured yet.
+This launches the built local web interface in an Electron window. To create Windows NSIS installer and portable EXE files locally, run `npm run package:win`. A GitHub Actions workflow is also configured to build Windows artifacts manually or when a `v*` version tag is pushed. Signing and notarization are not configured yet.
 
 ## Render deployment
 
@@ -110,7 +110,7 @@ Never put provider secrets in Vite variables or browser storage. Only the non-se
 - Public YouTube Data API metadata does not expose private impressions, CTR or audience retention.
 - AI suggestions do not guarantee views, ranking or virality.
 - Email verification, password reset, billing, YouTube OAuth/private analytics, moderation and production security review are not yet implemented.
-- Saved assets and history in Demo Mode are stored in the current browser only. They are not synced between devices or protected by individual accounts yet. Export JSON files for backup. Account-based, multi-user cloud workspaces are a later integration milestone.
+- Saved assets and history in Demo Mode are stored in the current browser only. They are not synced between devices. Export JSON files for backup. Signed-in saved assets are stored per account when the backend and database are configured.
 
 ## Project layout
 
