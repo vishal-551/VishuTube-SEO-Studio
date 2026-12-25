@@ -14,7 +14,7 @@ const NAV = [
   { group: 'WORKSPACE', items: [
     ['Overview', LayoutDashboard], ['SEO Studio', Sparkles], ['Keyword Lab', Search],
     ['Title Generator', WandSparkles], ['Description Builder', FileText],
-    ['Tags & Hashtags', Hash], ['Video Analyzer', BarChart3], ['Channel Planner', Clapperboard]
+    ['Tags & Hashtags', Hash], ['Channel Audit', BarChart3], ['Channel Planner', Clapperboard]
   ]},
   { group: 'LIBRARY', items: [['Saved Work', Bookmark], ['History', History]] },
   { group: 'PREFERENCES', items: [['Settings', Settings], ['Help & Guide', CircleHelp]] }
@@ -57,7 +57,7 @@ function buildDemo(topic, format, style, tool) {
     'Hashtags': ['#YouTube', '#Tutorial', '#Creator'],
     'Primary phrase': clean
   };
-  if (tool === 'Video Analyzer') return {
+  if (tool === 'Channel Audit') return {
     'Analysis status': 'Demo mode — no live YouTube data was requested.',
     'What can be analyzed after setup': ['Public title and description', 'Public tags when available', 'Public view and like counts when exposed by the API'],
     'Not available from public metadata': ['Impressions and click-through rate', 'Audience retention', 'Private channel analytics']
@@ -150,27 +150,27 @@ function App() {
     'Title Generator': 'Create title directions that are clear, compelling and accurate.',
     'Description Builder': 'Draft structured descriptions and chapter placeholders.',
     'Tags & Hashtags': 'Organize relevant metadata without keyword stuffing.',
-    'Video Analyzer': 'Review public video metadata after connecting YouTube Data API.',
+    'Channel Audit': 'Audit your YouTube channel and get a personalized growth roadmap.',
     'Channel Planner': 'Turn your channel goals into a practical publishing rhythm.',
     'Saved Work': 'Your locally saved creator assets.',
     History: 'Recent work created in this browser.',
     Settings: 'Configure your workspace and integrations.',
-    'Help & Guide': 'A quick guide to using VishuTube SEO Studio.'
+    'Help & Guide': 'A quick guide to using Your SEO.'
   }[tab] || 'Your creator workspace.';
 
   async function generate() {
-    if (tab === 'Video Analyzer' ? !videoUrl.trim() : !topic.trim()) { setNotice(tab === 'Video Analyzer' ? 'Enter a YouTube video URL to continue.' : 'Enter a video topic to continue.'); return; }
+    if (tab === 'Channel Audit' ? !videoUrl.trim() : !topic.trim()) { setNotice(tab === 'Channel Audit' ? 'Enter a YouTube channel URL or @handle to continue.' : 'Enter a video topic to continue.'); return; }
     if (apiConfigured && !authToken) { setNotice('Sign in or create an account to use live AI and YouTube services.'); setShowAuth(true); return; }
     setBusy(true); setNotice('');
     const route = {
       'Keyword Lab': '/seo/keywords',
-      'Video Analyzer': '/seo/analyze',
+      'Channel Audit': '/seo/channel-audit',
       'Channel Planner': '/seo/ideas'
     }[tab] || '/seo/generate';
     try {
       let data;
       if (apiConfigured) {
-        const body = tab === 'Video Analyzer' ? { url: videoUrl } : { topic, contentType: format, tone: style, language, tool: tab };
+        const body = tab === 'Channel Audit' ? { channelUrl: videoUrl } : { topic, contentType: format, tone: style, language, tool: tab };
         const response = await fetch(apiUrl.replace(/\/$/, '') + route, {
           method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body)
         });
@@ -183,7 +183,7 @@ function App() {
       }
       setResult(data);
       setResultTitle(tab);
-      setHistory(old => [{ id: Date.now(), title: tab, topic: tab === 'Video Analyzer' ? videoUrl : topic, date: new Date().toLocaleString(), data }, ...old].slice(0, 30));
+      setHistory(old => [{ id: Date.now(), title: tab, topic: tab === 'Channel Audit' ? videoUrl : topic, date: new Date().toLocaleString(), data }, ...old].slice(0, 30));
       if (!apiConfigured) setNotice('Preview generated in Demo Mode. Connect your API later to enable live AI generation.');
     } catch (error) {
       setNotice(error.message + ' Check your API URL and server configuration.');
@@ -198,13 +198,13 @@ function App() {
     if (!result) return;
     if (authToken && apiConfigured) {
       try {
-        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic: tab === 'Video Analyzer' ? videoUrl : topic, data: result }) });
+        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic: tab === 'Channel Audit' ? videoUrl : topic, data: result }) });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Cloud save failed.');
         setCloudSaved(old => [payload.asset, ...old]); setNotice('Saved to your account workspace.'); return;
       } catch (error) { setNotice(error.message); return; }
     }
-    setSaved(old => [{ id: Date.now(), title: resultTitle, topic: tab === 'Video Analyzer' ? videoUrl : topic, date: new Date().toLocaleString(), data: result }, ...old]);
+    setSaved(old => [{ id: Date.now(), title: resultTitle, topic: tab === 'Channel Audit' ? videoUrl : topic, date: new Date().toLocaleString(), data: result }, ...old]);
     setNotice('Saved to this browser. Sign in after backend setup to sync across devices.');
   }
   async function submitAuth(event) {
@@ -244,7 +244,7 @@ function App() {
   }
   function exportCurrent() {
     if (!result) return;
-    const blob = new Blob([JSON.stringify({ title: resultTitle, topic: tab === 'Video Analyzer' ? videoUrl : topic, createdAt: new Date().toISOString(), result }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ title: resultTitle, topic: tab === 'Channel Audit' ? videoUrl : topic, createdAt: new Date().toISOString(), result }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
     a.href = url; a.download = 'vishutube-seo-result.json'; a.click(); URL.revokeObjectURL(url);
   }
@@ -273,7 +273,7 @@ function App() {
   const displaySaved = currentUser ? cloudSaved : saved;
   const visibleSaved = useMemo(() => displaySaved.filter(item => (item.title + ' ' + item.topic).toLowerCase().includes(search.toLowerCase())), [displaySaved, search]);
   const visibleHistory = useMemo(() => history.filter(item => (item.title + ' ' + item.topic).toLowerCase().includes(search.toLowerCase())), [history, search]);
-  const toolTabs = ['SEO Studio', 'Keyword Lab', 'Title Generator', 'Description Builder', 'Tags & Hashtags', 'Video Analyzer', 'Channel Planner'];
+  const toolTabs = ['SEO Studio', 'Keyword Lab', 'Title Generator', 'Description Builder', 'Tags & Hashtags', 'Channel Audit', 'Channel Planner'];
   const isTool = toolTabs.includes(tab);
 
   return <div className="shell">
@@ -294,14 +294,14 @@ function App() {
           <div className="hero-card"><div className="hero-copy"><div className="hero-kicker"><Sparkles size={14}/> YOUR CREATOR COMMAND CENTER</div><h2>Turn your next idea into a<br/><span>smarter upload.</span></h2><p>Plan your metadata, explore keyword angles and keep your creator workflow organized.</p><button className="primary-button" onClick={() => openTool('SEO Studio')}>Open SEO Studio <ArrowRight size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-youtube"><Youtube size={42} fill="currentColor"/></div><div className="float-card float-top"><TrendingUp size={16}/> Creator workflow</div><div className="float-card float-bottom"><Sparkles size={15}/> AI-ready tools</div></div></div>
           <div className="metrics-grid"><Metric icon={WandSparkles} label="CREATOR TOOLS" value="7" note="Ready to explore"/><Metric icon={Bookmark} label="SAVED ASSETS" value={String(displaySaved.length)} note={currentUser ? 'Synced to your account' : 'Stored on this device'}/><Metric icon={Activity} label="RECENT RUNS" value={String(history.length)} note="Local workspace history"/><Metric icon={Gauge} label="WORKSPACE MODE" value={apiConfigured ? 'API' : 'Demo'} note={apiConfigured ? 'Custom API URL set' : 'No API required yet'}/></div>
           <div className="section-header"><div><h2>Quick launch</h2><p>Choose a workflow to get started.</p></div><span className="subtle-label">POPULAR WORKFLOWS</span></div>
-          <div className="quick-grid"><QuickCard icon={Sparkles} title="SEO Studio" desc="Titles, descriptions, tags and publishing checklist." onClick={() => openTool('SEO Studio')}/><QuickCard icon={Search} title="Keyword Lab" desc="Primary phrases, long-tail ideas and search intent." onClick={() => openTool('Keyword Lab')}/><QuickCard icon={WandSparkles} title="Title Generator" desc="Explore multiple accurate title directions." onClick={() => openTool('Title Generator')}/><QuickCard icon={BarChart3} title="Video Analyzer" desc="Prepare to inspect public video metadata." onClick={() => openTool('Video Analyzer')}/></div>
-          <div className="bottom-grid"><div className="surface-card"><div className="card-heading"><div><h3>Recent activity</h3><p>Your latest workspace actions.</p></div><button className="text-button" onClick={() => openTool('History')}>View history <ArrowRight size={13}/></button></div>{history.length ? history.slice(0,4).map(item => <ActivityRow key={item.id} item={item} onClick={() => {setResult(item.data);setResultTitle(item.title);if(item.title==='Video Analyzer')setVideoUrl(item.topic);else setTopic(item.topic);setTab(item.title);}}/>) : <EmptyState icon={Clock3} title="Nothing here yet" text="Your generated work will appear here."/>}</div><div className="surface-card setup-card"><div className="card-heading"><div><h3>Setup checklist</h3><p>Connect services when you're ready.</p></div><ShieldCheck size={20} className="green-icon"/></div><SetupStep done title="Workspace interface" detail="Ready to use"/><SetupStep done={setupDone} title="Workspace preferences" detail={setupDone ? 'Saved on this device' : 'Optional setup'}/><SetupStep done={apiConfigured} title="AI API connection" detail={apiConfigured ? 'API URL added' : 'Can be configured later'}/><SetupStep done={false} title="YouTube API" detail="Optional video metadata integration"/><button className="secondary-button full-button" onClick={() => setShowSetup(true)}>Configure workspace <ArrowRight size={14}/></button></div></div>
+          <div className="quick-grid"><QuickCard icon={Sparkles} title="SEO Studio" desc="Titles, descriptions, tags and publishing checklist." onClick={() => openTool('SEO Studio')}/><QuickCard icon={Search} title="Keyword Lab" desc="Primary phrases, long-tail ideas and search intent." onClick={() => openTool('Keyword Lab')}/><QuickCard icon={WandSparkles} title="Title Generator" desc="Explore multiple accurate title directions." onClick={() => openTool('Title Generator')}/><QuickCard icon={BarChart3} title="Channel Audit" desc="Prepare to inspect public video metadata." onClick={() => openTool('Channel Audit')}/></div>
+          <div className="bottom-grid"><div className="surface-card"><div className="card-heading"><div><h3>Recent activity</h3><p>Your latest workspace actions.</p></div><button className="text-button" onClick={() => openTool('History')}>View history <ArrowRight size={13}/></button></div>{history.length ? history.slice(0,4).map(item => <ActivityRow key={item.id} item={item} onClick={() => {setResult(item.data);setResultTitle(item.title);if(item.title==='Channel Audit')setVideoUrl(item.topic);else setTopic(item.topic);setTab(item.title);}}/>) : <EmptyState icon={Clock3} title="Nothing here yet" text="Your generated work will appear here."/>}</div><div className="surface-card setup-card"><div className="card-heading"><div><h3>Setup checklist</h3><p>Connect services when you're ready.</p></div><ShieldCheck size={20} className="green-icon"/></div><SetupStep done title="Workspace interface" detail="Ready to use"/><SetupStep done={setupDone} title="Workspace preferences" detail={setupDone ? 'Saved on this device' : 'Optional setup'}/><SetupStep done={apiConfigured} title="AI API connection" detail={apiConfigured ? 'API URL added' : 'Can be configured later'}/><SetupStep done={false} title="YouTube API" detail="Optional video metadata integration"/><button className="secondary-button full-button" onClick={() => setShowSetup(true)}>Configure workspace <ArrowRight size={14}/></button></div></div>
         </>}
 
         {isTool && <><div className="tool-layout"><div className="surface-card input-card"><div className="card-heading"><div><h2>{tab === 'SEO Studio' ? 'Build your SEO package' : tab}</h2><p>Start with the topic. You can refine the output before publishing.</p></div><span className="ai-badge"><Sparkles size={13}/> WORKFLOW</span></div>
-          {tab === 'Video Analyzer' ? <><label className="field-label">YOUTUBE VIDEO URL</label><input className="text-input" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..."/><div className="helper-text">Public metadata analysis will be available after YouTube API setup. Demo mode shows the analysis checklist.</div></> : <><label className="field-label">VIDEO TOPIC OR WORKING TITLE</label><textarea className="topic-input" value={topic} onChange={e => setTopic(e.target.value)} placeholder="Example: Beginner photography guide, home workout basics, product review..."/><div className="field-row"><div><label className="field-label">CONTENT FORMAT</label><select className="text-input" value={format} onChange={e => setFormat(e.target.value)}><option>YouTube video</option><option>YouTube Shorts</option><option>Gaming video</option><option>Vlog</option><option>Tutorial</option><option>Review</option><option>Podcast</option><option>Education</option></select></div><div><label className="field-label">OPTIMIZATION STYLE</label><select className="text-input" value={style} onChange={e => setStyle(e.target.value)}><option>Balanced SEO</option><option>Search focused</option><option>Curiosity driven</option><option>Clear and descriptive</option></select></div><div><label className="field-label">OUTPUT LANGUAGE</label><select className="text-input" value={language} onChange={e => setLanguage(e.target.value)}><option>English</option><option>Hindi</option><option>Spanish</option><option>Portuguese</option><option>French</option><option>Arabic</option><option>Japanese</option><option>Indonesian</option><option>German</option><option>Italian</option></select></div></div></>}
-          <div className="generate-row"><button className="primary-button" disabled={busy} onClick={generate}><Sparkles size={16}/>{busy ? 'Preparing…' : tab === 'Keyword Lab' ? 'Explore keywords' : tab === 'Video Analyzer' ? 'Analyze video' : tab === 'Channel Planner' ? 'Build content plan' : 'Generate assets'} <ArrowRight size={15}/></button><span><ShieldCheck size={13}/> Review every suggestion before publishing</span></div><div className="demo-note"><i/> {apiConfigured ? 'Custom API URL is configured. Requests will be sent to that server.' : 'Demo mode is active. Sample outputs are local previews, not live AI results.'}</div></div>
-          <div className="side-info-card"><div className="info-icon"><Lightbulb size={18}/></div><h3>{tab === 'Video Analyzer' ? 'What you can inspect' : 'A better upload starts here'}</h3><p>{tab === 'Video Analyzer' ? 'Public metadata can help you review titles, descriptions and available counters. Private CTR and retention require authorized YouTube Analytics access.' : 'Keep the topic specific, make the viewer benefit clear and ensure every title accurately represents the video.'}</p><div className="info-divider"/><div className="mini-tip"><Check size={14}/> Avoid keyword stuffing</div><div className="mini-tip"><Check size={14}/> Write for real viewers</div><div className="mini-tip"><Check size={14}/> Validate before publishing</div></div></div>
+          {tab === 'Channel Audit' ? <><label className="field-label">YOUTUBE CHANNEL URL OR @HANDLE</label><input className="text-input" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://www.youtube.com/@yourchannel"/><div className="helper-text">Add your channel link to audit public channel stats, your latest videos and personalized growth opportunities. Requires YouTube Data API setup.</div></> : <><label className="field-label">VIDEO TOPIC OR WORKING TITLE</label><textarea className="topic-input" value={topic} onChange={e => setTopic(e.target.value)} placeholder="Example: Beginner photography guide, home workout basics, product review..."/><div className="field-row"><div><label className="field-label">CONTENT FORMAT</label><select className="text-input" value={format} onChange={e => setFormat(e.target.value)}><option>YouTube video</option><option>YouTube Shorts</option><option>Gaming video</option><option>Vlog</option><option>Tutorial</option><option>Review</option><option>Podcast</option><option>Education</option></select></div><div><label className="field-label">OPTIMIZATION STYLE</label><select className="text-input" value={style} onChange={e => setStyle(e.target.value)}><option>Balanced SEO</option><option>Search focused</option><option>Curiosity driven</option><option>Clear and descriptive</option></select></div><div><label className="field-label">OUTPUT LANGUAGE</label><select className="text-input" value={language} onChange={e => setLanguage(e.target.value)}><option>English</option><option>Hindi</option><option>Spanish</option><option>Portuguese</option><option>French</option><option>Arabic</option><option>Japanese</option><option>Indonesian</option><option>German</option><option>Italian</option></select></div></div></>}
+          <div className="generate-row"><button className="primary-button" disabled={busy} onClick={generate}><Sparkles size={16}/>{busy ? 'Preparing…' : tab === 'Keyword Lab' ? 'Explore keywords' : tab === 'Channel Audit' ? 'Audit my channel' : tab === 'Channel Planner' ? 'Build content plan' : 'Generate assets'} <ArrowRight size={15}/></button><span><ShieldCheck size={13}/> Review every suggestion before publishing</span></div><div className="demo-note"><i/> {apiConfigured ? 'Custom API URL is configured. Requests will be sent to that server.' : 'Demo mode is active. Sample outputs are local previews, not live AI results.'}</div></div>
+          <div className="side-info-card"><div className="info-icon"><Lightbulb size={18}/></div><h3>{tab === 'Channel Audit' ? 'Your channel audit' : 'A better upload starts here'}</h3><p>{tab === 'Channel Audit' ? 'We review public channel information and recent uploads. Private CTR, retention and revenue require authorized YouTube Analytics access.' : 'Keep the topic specific, make the viewer benefit clear and ensure every title accurately represents the video.'}</p><div className="info-divider"/><div className="mini-tip"><Check size={14}/> Avoid keyword stuffing</div><div className="mini-tip"><Check size={14}/> Write for real viewers</div><div className="mini-tip"><Check size={14}/> Validate before publishing</div></div></div>
           {result && <ResultPanel result={result} title={resultTitle} onCopy={copyText} onSave={saveCurrent} onExport={exportCurrent} onClear={clearResult}/>}
         </>}
 
@@ -309,7 +309,7 @@ function App() {
         {tab === 'History' && <LibraryView items={visibleHistory} search={search} setSearch={setSearch} emptyTitle="No activity yet" emptyText="Your recent workflows will appear here." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}}/>}
         {tab === 'Settings' && <SettingsView apiUrl={apiUrl} setApiUrl={setApiUrl} onSave={runSetup} onTest={testApiConnection} testBusy={testBusy} apiHealth={apiHealth} onSetup={() => setShowSetup(true)} apiConfigured={apiConfigured} currentUser={currentUser}/>}
         {tab === 'Help & Guide' && <HelpView onOpen={openTool}/>}
-        <footer className="footer"><div><b>VishuTube SEO Studio</b><span>Creator tools, organized in one workspace.</span></div><span>Public beta · {apiConfigured ? 'Custom API mode' : 'Demo mode'}</span></footer>
+        <footer className="footer"><div><b>Your SEO</b><span>Creator tools, organized in one workspace.</span></div><span>Public beta · {apiConfigured ? 'Custom API mode' : 'Demo mode'}</span></footer>
       </div>
     </main>
     {showAuth && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowAuth(false);}}><form className="setup-modal" onSubmit={submitAuth}><button type="button" className="modal-close" onClick={() => setShowAuth(false)}><X size={18}/></button><div className="modal-icon"><ShieldCheck size={20}/></div><div className="eyebrow">PERSONAL CREATOR WORKSPACE</div><h2>{currentUser ? 'Your account' : authMode === 'register' ? 'Create your account' : 'Sign in to your workspace'}</h2>{currentUser ? <><p>Signed in as {currentUser.email}. Your saved work is associated with this account.</p><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => {setShowAuth(false);openTool('Settings');}}>Settings</button><button type="button" className="secondary-button danger-button" onClick={deleteAccount}>Delete account</button><button type="button" className="primary-button" onClick={signOut}>Sign out</button></div></> : <><p>Create an account to keep saved SEO assets separate from other creators and sync them through the configured backend.</p><label className="field-label">EMAIL ADDRESS</label><input className="text-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="field-label">PASSWORD</label><input className="text-input" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="At least 8 characters"/><div className="modal-hint"><ShieldCheck size={15}/> Passwords are hashed on the backend. Never reuse a sensitive password.</div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create account' : 'I already have an account'}</button><button className="primary-button" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : 'Sign in'} <ArrowRight size={15}/></button></div></>}</form></div>}
@@ -335,7 +335,7 @@ function SettingsView({apiUrl, setApiUrl, onSave, onTest, testBusy, apiHealth, o
 function Integration({name, detail, status}) { return <div className="integration-row"><div><b>{name}</b><small>{detail}</small></div><span>{status}</span></div>; }
 function HelpView({onOpen}) {
   const guides = [['Start with a topic','Enter a specific working title or describe the video you plan to publish.'],['Choose the right workflow','Use SEO Studio for a complete draft, or open a focused tool for keywords, titles, descriptions and tags.'],['Review before publishing','Outputs are suggestions. Verify claims, timestamps, spelling and relevance.'],['Connect services later','Add your backend API URL in Settings after the server and provider credentials are configured.']];
-  return <div className="help-layout"><div className="surface-card guide-card"><div className="eyebrow">QUICK START</div><h2>From idea to upload-ready draft.</h2><p>VishuTube keeps the creator workflow simple. Begin with a topic, choose a tool and refine the output.</p>{guides.map(([title,desc],i) => <div className="guide-step" key={title}><span>{String(i+1).padStart(2,'0')}</span><div><b>{title}</b><p>{desc}</p></div></div>)}</div><div className="surface-card guide-links"><h3>Open a tool</h3>{['SEO Studio','Keyword Lab','Title Generator','Description Builder','Tags & Hashtags','Video Analyzer'].map(name => <button className="guide-link" key={name} onClick={() => onOpen(name)}>{name}<ArrowRight size={14}/></button>)}</div></div>;
+  return <div className="help-layout"><div className="surface-card guide-card"><div className="eyebrow">QUICK START</div><h2>From idea to upload-ready draft.</h2><p>VishuTube keeps the creator workflow simple. Begin with a topic, choose a tool and refine the output.</p>{guides.map(([title,desc],i) => <div className="guide-step" key={title}><span>{String(i+1).padStart(2,'0')}</span><div><b>{title}</b><p>{desc}</p></div></div>)}</div><div className="surface-card guide-links"><h3>Open a tool</h3>{['SEO Studio','Keyword Lab','Title Generator','Description Builder','Tags & Hashtags','Channel Audit'].map(name => <button className="guide-link" key={name} onClick={() => onOpen(name)}>{name}<ArrowRight size={14}/></button>)}</div></div>;
 }
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
