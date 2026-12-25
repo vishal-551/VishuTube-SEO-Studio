@@ -13,7 +13,9 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 - Tags & Hashtags
 - Video Analyzer interface
 - Channel Planner
-- Saved Work and History\n- Email/password account registration and sign-in UI\n- Account-isolated cloud saved assets when MongoDB and backend are configured
+- Saved Work and History
+- Email/password account registration and sign-in UI
+- Account-isolated cloud saved assets when MongoDB and backend are configured
 - Setup wizard and backend URL configuration
 - JSON export and copy actions
 - Demo Mode for exploring the UI without API keys or a database
@@ -23,7 +25,8 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 ### Backend
 - Express API service
 - MongoDB/Mongoose user model
-- JWT and bcrypt authentication routes\n- Per-account saved asset storage with owner-scoped read/delete operations and rate-limited auth endpoints
+- JWT and bcrypt authentication routes
+- Per-account saved asset storage with owner-scoped read/delete operations and rate-limited auth endpoints
 - OpenAI-compatible generation endpoints
 - YouTube Data API public video metadata endpoint
 - The API service can boot without credentials so the frontend can be deployed first. Database-backed accounts and live API operations remain unavailable until configured.
@@ -94,7 +97,14 @@ The backend needs these environment variables for full functionality:
 
 Never put provider secrets in Vite variables or browser storage. Only the non-secret backend URL is stored in the browser.
 
-## Account and workspace behavior\n\n- Without a configured backend URL and MongoDB connection, the app remains in local Demo Mode.\n- With the backend configured, users can register/sign in and save assets to their own account workspace. Saved records are filtered by the authenticated account.\n- Browser-local history is not yet cloud-synced. Email verification, password reset, OAuth sign-in and account deletion are not implemented.\n- Do not deploy account features until you have configured MongoDB Atlas, a strong JWT secret, HTTPS and the allowed frontend origin.\n\n## Important limitations
+## Account and workspace behavior
+
+- Without a configured backend URL and MongoDB connection, the app remains in local Demo Mode.
+- With the backend configured, users can register/sign in and save assets to their own account workspace. Saved records are filtered by the authenticated account.
+- Browser-local history is not yet cloud-synced. Email verification, password reset, OAuth sign-in and account deletion are not implemented.
+- Do not deploy account features until you have configured MongoDB Atlas, a strong JWT secret, HTTPS and the allowed frontend origin.
+
+## Important limitations
 
 - Keyword ideas are brainstormed suggestions, not measured search volume or difficulty.
 - Public YouTube Data API metadata does not expose private impressions, CTR or audience retention.
