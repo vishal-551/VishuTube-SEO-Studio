@@ -1,6 +1,6 @@
 # VishuTube SEO Studio
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fvishal-551%2FVishuTube-SEO-Studio)
 
 AI-assisted YouTube creator workspace. Public beta source repository.
 
