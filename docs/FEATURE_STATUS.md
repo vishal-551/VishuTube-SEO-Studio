@@ -3,6 +3,7 @@
 | Feature | Status |
 | --- | --- |
 | Responsive dashboard and navigation | Implemented |
+| User-facing API configuration | Removed; deployment-managed endpoint |
 | AI title/description/tag/hashtag generator | Implemented; requires AI provider key |
 | Keyword and long-tail idea generation | Implemented; estimates are not real search-volume metrics |
 | Public YouTube channel audit and video metadata analyzer | Implemented; requires YouTube Data API key |

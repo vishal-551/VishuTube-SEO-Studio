@@ -9,7 +9,8 @@ import {
 } from 'lucide-react';
 import './style.css';
 
-const DEFAULT_API = import.meta.env.VITE_API_URL || '';
+const configuredApi = String(import.meta.env.VITE_API_URL || '').replace(/\\/$/, '');
+const DEFAULT_API = configuredApi ? (configuredApi.endsWith('/api') ? configuredApi : configuredApi + '/api') : (window.location.hostname.endsWith('github.io') ? '' : '/api');
 const NAV = [
   { group: 'WORKSPACE', items: [
     ['Overview', LayoutDashboard], ['SEO Studio', Sparkles], ['Keyword Lab', Search],
@@ -89,7 +90,7 @@ function App() {
   const [resultTitle, setResultTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const [apiUrl, setApiUrl] = useState(() => localStorage.getItem('vt_api_url') || DEFAULT_API);
+  const [apiUrl] = useState(DEFAULT_API);
   const [saved, setSaved] = useState(() => readStore('vt_saved', []));
   const [cloudSaved, setCloudSaved] = useState([]);
   const [history, setHistory] = useState(() => readStore('vt_history', []));
@@ -154,7 +155,7 @@ function App() {
     'Channel Planner': 'Turn your channel goals into a practical publishing rhythm.',
     'Saved Work': 'Your locally saved creator assets.',
     History: 'Recent work created in this browser.',
-    Settings: 'Configure your workspace and integrations.',
+    Settings: 'Manage your account, preferences and saved data.',
     'Help & Guide': 'A quick guide to using Your SEO.'
   }[tab] || 'Your creator workspace.';
 
@@ -210,7 +211,7 @@ function App() {
   async function submitAuth(event) {
     event.preventDefault(); setAuthBusy(true); setNotice('');
     try {
-      if (!apiConfigured) throw new Error('Account sign-in needs the deployed backend URL in Settings.');
+      if (!apiConfigured) throw new Error('Account services are not available in this preview. Please use the live Your SEO website.');
       const response = await fetch(apiUrl.replace(/\/$/, '') + (authMode === 'register' ? '/auth/register' : '/auth/login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: authEmail, password: authPassword }) });
       const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Account request failed.');
       localStorage.setItem('vt_auth_token', payload.token); setAuthToken(payload.token); setCurrentUser(payload.user); setCloudSaved([]); setHistory([]); setShowAuth(false); setAuthPassword(''); setNotice('Signed in. Your personal workspace is ready.');
@@ -250,7 +251,7 @@ function App() {
   }
   function clearResult() { setResult(null); setNotice(''); }
   async function testApiConnection() {
-    if (!apiUrl.trim()) { setNotice('Add your backend API URL first.'); return; }
+    if (!apiUrl.trim()) { setNotice('Live services are not available in this preview.'); return; }
     setTestBusy(true); setApiHealth(null);
     try {
       const response = await fetch(apiUrl.replace(/\/$/, '') + '/health');
@@ -262,7 +263,7 @@ function App() {
     finally { setTestBusy(false); }
   }
   function runSetup() {
-    localStorage.setItem('vt_api_url', apiUrl.trim());
+    // API endpoint is injected automatically by the deployment.
     if (!apiUrl.trim()) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setCloudSaved([]); }
     localStorage.setItem('vt_setup_done', 'yes');
     setSetupDone(true); setShowSetup(false);
@@ -285,7 +286,7 @@ function App() {
     </aside>
     {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation"/>}
     <main className="main-area">
-      <header className="topbar"><div className="top-left"><button className="menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumbs"><span>Workspace</span><i>/</i><b>{tab}</b></div></div><div className="top-actions"><div className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'API URL added' : 'Demo mode'}</div><button className="help-button" onClick={() => openTool('Help & Guide')}><CircleHelp size={17}/></button><button className="top-avatar" onClick={() => setShowAuth(true)} title={currentUser ? currentUser.email : 'Sign in or create account'}>{currentUser?.email?.[0]?.toUpperCase() || 'U'}</button></div></header>
+      <header className="topbar"><div className="top-left"><button className="menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumbs"><span>Workspace</span><i>/</i><b>{tab}</b></div></div><div className="top-actions"><div className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'Live workspace' : 'Demo mode'}</div><button className="help-button" onClick={() => openTool('Help & Guide')}><CircleHelp size={17}/></button><button className="top-avatar" onClick={() => setShowAuth(true)} title={currentUser ? currentUser.email : 'Sign in or create account'}>{currentUser?.email?.[0]?.toUpperCase() || 'U'}</button></div></header>
       <div className="page-wrap">
         <div className="page-heading"><div><div className="eyebrow">YOUTUBE CREATOR WORKSPACE</div><h1>{tab === 'Overview' ? 'Make every upload count.' : tab}</h1><p>{pageSubtitle}</p></div><div className="page-heading-actions">{installPrompt && <button className="secondary-button" onClick={installApp}><Download size={14}/> Install app</button>}<button className="outline-button" onClick={() => setShowSetup(true)}><Settings size={15}/> Setup</button></div></div>
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice('')}><X size={15}/></button></div>}
@@ -300,7 +301,7 @@ function App() {
 
         {isTool && <><div className="tool-layout"><div className="surface-card input-card"><div className="card-heading"><div><h2>{tab === 'SEO Studio' ? 'Build your SEO package' : tab}</h2><p>Start with the topic. You can refine the output before publishing.</p></div><span className="ai-badge"><Sparkles size={13}/> WORKFLOW</span></div>
           {tab === 'Channel Audit' ? <><label className="field-label">YOUTUBE CHANNEL URL OR @HANDLE</label><input className="text-input" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://www.youtube.com/@yourchannel"/><div className="helper-text">Add your channel link to audit public channel stats, your latest videos and personalized growth opportunities. Requires YouTube Data API setup.</div></> : <><label className="field-label">VIDEO TOPIC OR WORKING TITLE</label><textarea className="topic-input" value={topic} onChange={e => setTopic(e.target.value)} placeholder="Example: Beginner photography guide, home workout basics, product review..."/><div className="field-row"><div><label className="field-label">CONTENT FORMAT</label><select className="text-input" value={format} onChange={e => setFormat(e.target.value)}><option>YouTube video</option><option>YouTube Shorts</option><option>Gaming video</option><option>Vlog</option><option>Tutorial</option><option>Review</option><option>Podcast</option><option>Education</option></select></div><div><label className="field-label">OPTIMIZATION STYLE</label><select className="text-input" value={style} onChange={e => setStyle(e.target.value)}><option>Balanced SEO</option><option>Search focused</option><option>Curiosity driven</option><option>Clear and descriptive</option></select></div><div><label className="field-label">OUTPUT LANGUAGE</label><select className="text-input" value={language} onChange={e => setLanguage(e.target.value)}><option>English</option><option>Hindi</option><option>Spanish</option><option>Portuguese</option><option>French</option><option>Arabic</option><option>Japanese</option><option>Indonesian</option><option>German</option><option>Italian</option></select></div></div></>}
-          <div className="generate-row"><button className="primary-button" disabled={busy} onClick={generate}><Sparkles size={16}/>{busy ? 'Preparing…' : tab === 'Keyword Lab' ? 'Explore keywords' : tab === 'Channel Audit' ? 'Audit my channel' : tab === 'Channel Planner' ? 'Build content plan' : 'Generate assets'} <ArrowRight size={15}/></button><span><ShieldCheck size={13}/> Review every suggestion before publishing</span></div><div className="demo-note"><i/> {apiConfigured ? 'Custom API URL is configured. Requests will be sent to that server.' : 'Demo mode is active. Sample outputs are local previews, not live AI results.'}</div></div>
+          <div className="generate-row"><button className="primary-button" disabled={busy} onClick={generate}><Sparkles size={16}/>{busy ? 'Preparing…' : tab === 'Keyword Lab' ? 'Explore keywords' : tab === 'Channel Audit' ? 'Audit my channel' : tab === 'Channel Planner' ? 'Build content plan' : 'Generate assets'} <ArrowRight size={15}/></button><span><ShieldCheck size={13}/> Review every suggestion before publishing</span></div><div className="demo-note"><i/> {apiConfigured ? 'Your request is processed by Your SEO services.' : 'Preview mode: sample outputs only; live analysis is available on the deployed website.'}</div></div>
           <div className="side-info-card"><div className="info-icon"><Lightbulb size={18}/></div><h3>{tab === 'Channel Audit' ? 'Your channel audit' : 'A better upload starts here'}</h3><p>{tab === 'Channel Audit' ? 'We review public channel information and recent uploads. Private CTR, retention and revenue require authorized YouTube Analytics access.' : 'Keep the topic specific, make the viewer benefit clear and ensure every title accurately represents the video.'}</p><div className="info-divider"/><div className="mini-tip"><Check size={14}/> Avoid keyword stuffing</div><div className="mini-tip"><Check size={14}/> Write for real viewers</div><div className="mini-tip"><Check size={14}/> Validate before publishing</div></div></div>
           {result && <ResultPanel result={result} title={resultTitle} onCopy={copyText} onSave={saveCurrent} onExport={exportCurrent} onClear={clearResult}/>}
         </>}
@@ -329,8 +330,20 @@ function ResultPanel({result, title, onCopy, onSave, onExport, onClear}) {
 function LibraryView({items, storageLabel, search, setSearch, emptyTitle, emptyText, onOpen, onDelete}) {
   return <div className="surface-card library-card"><div className="library-toolbar"><div><h2>Workspace library</h2><p>Saved {storageLabel || 'locally in this browser'}. Export important work for backup.</p></div><div className="search-field"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search your work"/></div></div>{items.length ? <div className="library-list">{items.map(item => <div className="library-item" key={item.id}><div className="library-file"><FileText size={18}/></div><div className="library-info"><b>{item.title}</b><span>{item.topic}</span><small>{item.date}</small></div><button className="secondary-button" onClick={() => onOpen(item)}>Open <ArrowRight size={13}/></button>{onDelete && <button className="icon-button" onClick={() => onDelete(item.id)} title="Delete"><X size={15}/></button>}</div>)}</div> : <EmptyState icon={Filter} title={emptyTitle} text={emptyText}/>}</div>;
 }
-function SettingsView({apiUrl, setApiUrl, onSave, onTest, testBusy, apiHealth, onSetup, apiConfigured, currentUser}) {
-  return <div className="settings-grid"><div className="surface-card settings-panel"><div className="card-heading"><div><h2>API connection</h2><p>Connect your backend when it is deployed.</p></div><span className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'Configured' : 'Not connected'}</span></div><label className="field-label">BACKEND API BASE URL</label><input className="text-input" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://your-api.onrender.com/api"/><p className="settings-help">Example: https://your-service.onrender.com/api. Do not paste OpenAI, MongoDB or YouTube API secrets here.</p><div className="settings-actions"><button className="secondary-button" onClick={onTest} disabled={testBusy}>{testBusy ? 'Checking…' : 'Test connection'} <Activity size={14}/></button><button className="primary-button" onClick={onSave}>Save connection <Check size={15}/></button></div>{apiHealth && <p className="settings-help">Last check: API reachable · Database {apiHealth.database}.</p>}</div><div className="surface-card settings-panel"><div className="card-heading"><div><h2>Integrations</h2><p>Optional services for the next setup phase.</p></div><Link2 size={19}/></div><Integration name="AI provider" detail="OpenAI-compatible API · server-side key" status={apiHealth?.features?.ai ? "Configured" : "Needs server key"}/><Integration name="Database" detail="MongoDB Atlas · accounts and persistent data" status={apiHealth?.database === "connected" ? "Connected" : "Not connected"}/><Integration name="YouTube Data API" detail="Public video metadata and channel resources" status={apiHealth?.features?.youtube ? "Configured" : "Optional"}/><Integration name="YouTube OAuth" detail="Authorized creator analytics, where approved" status="Future phase"/></div><div className="surface-card settings-panel"><h2>Data & privacy</h2><p className="settings-help">{currentUser ? 'Your saved assets are associated with your signed-in account. Browser history remains local to this device.' : 'Saved assets and history currently stay in this browser local storage. Clearing browser data may remove them.'} Do not store passwords or API secrets in saved notes.</p><button className="secondary-button" onClick={onSetup}><Settings size={14}/> Open setup wizard</button></div></div>;
+function SettingsView({currentUser}) {
+  return <div className="settings-grid">
+    <div className="surface-card settings-panel"><div className="card-heading"><div><h2>Account</h2><p>Your profile and workspace access.</p></div><ShieldCheck size={19}/></div>
+      <div className="integration-row"><div><b>{currentUser?.email || 'Guest workspace'}</b><small>{currentUser ? 'Signed-in account' : 'Local preview profile'}</small></div><span>{currentUser ? 'Active' : 'Guest'}</span></div>
+      <p className="settings-help">Your saved work is private to your account when signed in.</p>
+    </div>
+    <div className="surface-card settings-panel"><div className="card-heading"><div><h2>Workspace services</h2><p>Managed securely by Your SEO.</p></div><ShieldCheck size={19}/></div>
+      <Integration name="AI-powered SEO" detail="Secure server-side processing" status="Managed"/>
+      <Integration name="YouTube channel data" detail="Public channel and video insights" status="Managed"/>
+      <Integration name="Cloud database" detail="Account-isolated saved workspace" status="Managed"/>
+      <p className="settings-help">API keys, database credentials and service URLs are never requested in this interface.</p>
+    </div>
+    <div className="surface-card settings-panel"><h2>Privacy & data</h2><p className="settings-help">Export individual results or use account controls to manage your saved work.</p></div>
+  </div>;
 }
 function Integration({name, detail, status}) { return <div className="integration-row"><div><b>{name}</b><small>{detail}</small></div><span>{status}</span></div>; }
 function HelpView({onOpen}) {

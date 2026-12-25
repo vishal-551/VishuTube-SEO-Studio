@@ -85,7 +85,7 @@ The repository includes `render.yaml` for:
 - `your-seo-web`: static React/Vite frontend
 - `your-seo-api`: Node/Express API
 
-The frontend can be used in Demo Mode with no API URL. When the API is deployed and configured, open **Settings** in the app and add the backend base URL ending in `/api`.
+The frontend can be used in Demo Mode with no API URL. The API endpoint is injected automatically by the Render Blueprint. Users never configure an API URL in the website.
 
 The backend needs these environment variables for full functionality:
 - `MONGODB_URI`: MongoDB Atlas connection string
