@@ -91,6 +91,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [apiUrl, setApiUrl] = useState(() => localStorage.getItem('vt_api_url') || DEFAULT_API);
   const [saved, setSaved] = useState(() => readStore('vt_saved', []));
+  const [cloudSaved, setCloudSaved] = useState([]);
   const [history, setHistory] = useState(() => readStore('vt_history', []));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
@@ -133,9 +134,9 @@ function App() {
     ]).then(([account, workspace]) => {
       if (cancelled) return;
       setCurrentUser(account.user);
-      setSaved(workspace.assets || []);
+      setCloudSaved(workspace.assets || []);
     }).catch(() => {
-      if (!cancelled) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); setNotice('Your cloud session expired. Please sign in again.'); }
+      if (!cancelled) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setCloudSaved([]); setNotice('Your cloud session expired. Please sign in again.'); }
     });
     return () => { cancelled = true; };
   }, [authToken, apiUrl]);
@@ -200,7 +201,7 @@ function App() {
         const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic: tab === 'Video Analyzer' ? videoUrl : topic, data: result }) });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Cloud save failed.');
-        setSaved(old => [payload.asset, ...old]); setNotice('Saved to your account workspace.'); return;
+        setCloudSaved(old => [payload.asset, ...old]); setNotice('Saved to your account workspace.'); return;
       } catch (error) { setNotice(error.message); return; }
     }
     setSaved(old => [{ id: Date.now(), title: resultTitle, topic: tab === 'Video Analyzer' ? videoUrl : topic, date: new Date().toLocaleString(), data: result }, ...old]);
@@ -212,11 +213,11 @@ function App() {
       if (!apiConfigured) throw new Error('Account sign-in needs the deployed backend URL in Settings.');
       const response = await fetch(apiUrl.replace(/\/$/, '') + (authMode === 'register' ? '/auth/register' : '/auth/login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: authEmail, password: authPassword }) });
       const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Account request failed.');
-      localStorage.setItem('vt_auth_token', payload.token); setAuthToken(payload.token); setCurrentUser(payload.user); setSaved([]); setHistory([]); setShowAuth(false); setAuthPassword(''); setNotice('Signed in. Your personal workspace is ready.');
+      localStorage.setItem('vt_auth_token', payload.token); setAuthToken(payload.token); setCurrentUser(payload.user); setCloudSaved([]); setHistory([]); setShowAuth(false); setAuthPassword(''); setNotice('Signed in. Your personal workspace is ready.');
     } catch (error) { setNotice(error.message); } finally { setAuthBusy(false); }
   }
   async function deleteSaved(id) {
-    const item = saved.find(x => x.id === id);
+    const item = (currentUser ? cloudSaved : saved).find(x => x.id === id);
     if (authToken && apiConfigured && item) {
       try {
         const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } });
@@ -224,7 +225,8 @@ function App() {
         if (!response.ok) throw new Error(payload.error || 'Delete failed.');
       } catch (error) { setNotice(error.message); return; }
     }
-    setSaved(old => old.filter(x => x.id !== id));
+    if (currentUser) setCloudSaved(old => old.filter(x => x.id !== id));
+    else setSaved(old => old.filter(x => x.id !== id));
   }
   async function deleteAccount() {
     if (!window.confirm('Permanently delete your account and all saved cloud assets? This cannot be undone.')) return;
@@ -237,7 +239,7 @@ function App() {
     } catch (error) { setNotice(error.message); }
   }
   function signOut() {
-    localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); setHistory([]); setShowAuth(false);
+    localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setCloudSaved([]); setHistory([]); setShowAuth(false);
     setNotice('Signed out. This browser is back in local demo mode.');
   }
   function exportCurrent() {
@@ -261,14 +263,15 @@ function App() {
   }
   function runSetup() {
     localStorage.setItem('vt_api_url', apiUrl.trim());
-    if (!apiUrl.trim()) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); }
+    if (!apiUrl.trim()) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setCloudSaved([]); }
     localStorage.setItem('vt_setup_done', 'yes');
     setSetupDone(true); setShowSetup(false);
     setNotice('Workspace preferences saved on this device.');
   }
   function openTool(name) { setTab(name); setResult(null); setNotice(''); setMobileOpen(false); }
 
-  const visibleSaved = useMemo(() => saved.filter(item => (item.title + ' ' + item.topic).toLowerCase().includes(search.toLowerCase())), [saved, search]);
+  const displaySaved = currentUser ? cloudSaved : saved;
+  const visibleSaved = useMemo(() => displaySaved.filter(item => (item.title + ' ' + item.topic).toLowerCase().includes(search.toLowerCase())), [displaySaved, search]);
   const visibleHistory = useMemo(() => history.filter(item => (item.title + ' ' + item.topic).toLowerCase().includes(search.toLowerCase())), [history, search]);
   const toolTabs = ['SEO Studio', 'Keyword Lab', 'Title Generator', 'Description Builder', 'Tags & Hashtags', 'Video Analyzer', 'Channel Planner'];
   const isTool = toolTabs.includes(tab);
@@ -277,7 +280,7 @@ function App() {
     <aside className={'sidebar ' + (mobileOpen ? 'sidebar-open' : '')}>
       <div className="brand-lockup"><div className="brand-mark"><Youtube size={21}/></div><div><b>VishuTube</b><span>SEO STUDIO</span></div><button className="mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
       <div className="workspace-label">YOUR WORKSPACE <span className="beta-chip">BETA</span></div>
-      {NAV.map(group => <div className="nav-group" key={group.group}><div className="nav-heading">{group.group}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-link ' + (tab === name ? 'selected' : '')} onClick={() => openTool(name)}><Icon size={17}/><span>{name}</span>{name === 'Saved Work' && saved.length > 0 && <em>{saved.length}</em>}</button>)}</div>)}
+      {NAV.map(group => <div className="nav-group" key={group.group}><div className="nav-heading">{group.group}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-link ' + (tab === name ? 'selected' : '')} onClick={() => openTool(name)}><Icon size={17}/><span>{name}</span>{name === 'Saved Work' && displaySaved.length > 0 && <em>{displaySaved.length}</em>}</button>)}</div>)}
       <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Zap size={16}/></div><b>Creator toolkit</b><p>One workspace for planning, optimizing and organizing uploads.</p><button onClick={() => openTool('Help & Guide')}>Explore tools <ArrowRight size={13}/></button></div><div className="profile-row"><div className="profile-avatar">{currentUser?.email?.[0]?.toUpperCase() || 'U'}</div><div><b>{currentUser?.email || 'Guest workspace'}</b><span>{currentUser ? 'Cloud account' : 'Local profile'}</span></div><button title={currentUser ? 'Account' : 'Sign in'} onClick={() => setShowAuth(true)}><ShieldCheck size={16}/></button></div></div>
     </aside>
     {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation"/>}
@@ -289,7 +292,7 @@ function App() {
 
         {tab === 'Overview' && <>
           <div className="hero-card"><div className="hero-copy"><div className="hero-kicker"><Sparkles size={14}/> YOUR CREATOR COMMAND CENTER</div><h2>Turn your next idea into a<br/><span>smarter upload.</span></h2><p>Plan your metadata, explore keyword angles and keep your creator workflow organized.</p><button className="primary-button" onClick={() => openTool('SEO Studio')}>Open SEO Studio <ArrowRight size={16}/></button></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-youtube"><Youtube size={42} fill="currentColor"/></div><div className="float-card float-top"><TrendingUp size={16}/> Creator workflow</div><div className="float-card float-bottom"><Sparkles size={15}/> AI-ready tools</div></div></div>
-          <div className="metrics-grid"><Metric icon={WandSparkles} label="CREATOR TOOLS" value="7" note="Ready to explore"/><Metric icon={Bookmark} label="SAVED ASSETS" value={String(saved.length)} note="Stored on this device"/><Metric icon={Activity} label="RECENT RUNS" value={String(history.length)} note="Local workspace history"/><Metric icon={Gauge} label="WORKSPACE MODE" value={apiConfigured ? 'API' : 'Demo'} note={apiConfigured ? 'Custom API URL set' : 'No API required yet'}/></div>
+          <div className="metrics-grid"><Metric icon={WandSparkles} label="CREATOR TOOLS" value="7" note="Ready to explore"/><Metric icon={Bookmark} label="SAVED ASSETS" value={String(displaySaved.length)} note={currentUser ? 'Synced to your account' : 'Stored on this device'}/><Metric icon={Activity} label="RECENT RUNS" value={String(history.length)} note="Local workspace history"/><Metric icon={Gauge} label="WORKSPACE MODE" value={apiConfigured ? 'API' : 'Demo'} note={apiConfigured ? 'Custom API URL set' : 'No API required yet'}/></div>
           <div className="section-header"><div><h2>Quick launch</h2><p>Choose a workflow to get started.</p></div><span className="subtle-label">POPULAR WORKFLOWS</span></div>
           <div className="quick-grid"><QuickCard icon={Sparkles} title="SEO Studio" desc="Titles, descriptions, tags and publishing checklist." onClick={() => openTool('SEO Studio')}/><QuickCard icon={Search} title="Keyword Lab" desc="Primary phrases, long-tail ideas and search intent." onClick={() => openTool('Keyword Lab')}/><QuickCard icon={WandSparkles} title="Title Generator" desc="Explore multiple accurate title directions." onClick={() => openTool('Title Generator')}/><QuickCard icon={BarChart3} title="Video Analyzer" desc="Prepare to inspect public video metadata." onClick={() => openTool('Video Analyzer')}/></div>
           <div className="bottom-grid"><div className="surface-card"><div className="card-heading"><div><h3>Recent activity</h3><p>Your latest workspace actions.</p></div><button className="text-button" onClick={() => openTool('History')}>View history <ArrowRight size={13}/></button></div>{history.length ? history.slice(0,4).map(item => <ActivityRow key={item.id} item={item} onClick={() => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}}/>) : <EmptyState icon={Clock3} title="Nothing here yet" text="Your generated work will appear here."/>}</div><div className="surface-card setup-card"><div className="card-heading"><div><h3>Setup checklist</h3><p>Connect services when you're ready.</p></div><ShieldCheck size={20} className="green-icon"/></div><SetupStep done title="Workspace interface" detail="Ready to use"/><SetupStep done={setupDone} title="Workspace preferences" detail={setupDone ? 'Saved on this device' : 'Optional setup'}/><SetupStep done={apiConfigured} title="AI API connection" detail={apiConfigured ? 'API URL added' : 'Can be configured later'}/><SetupStep done={false} title="YouTube API" detail="Optional video metadata integration"/><button className="secondary-button full-button" onClick={() => setShowSetup(true)}>Configure workspace <ArrowRight size={14}/></button></div></div>
@@ -310,7 +313,7 @@ function App() {
       </div>
     </main>
     {showAuth && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowAuth(false);}}><form className="setup-modal" onSubmit={submitAuth}><button type="button" className="modal-close" onClick={() => setShowAuth(false)}><X size={18}/></button><div className="modal-icon"><ShieldCheck size={20}/></div><div className="eyebrow">PERSONAL CREATOR WORKSPACE</div><h2>{currentUser ? 'Your account' : authMode === 'register' ? 'Create your account' : 'Sign in to your workspace'}</h2>{currentUser ? <><p>Signed in as {currentUser.email}. Your saved work is associated with this account.</p><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => {setShowAuth(false);openTool('Settings');}}>Settings</button><button type="button" className="secondary-button danger-button" onClick={deleteAccount}>Delete account</button><button type="button" className="primary-button" onClick={signOut}>Sign out</button></div></> : <><p>Create an account to keep saved SEO assets separate from other creators and sync them through the configured backend.</p><label className="field-label">EMAIL ADDRESS</label><input className="text-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="field-label">PASSWORD</label><input className="text-input" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="At least 8 characters"/><div className="modal-hint"><ShieldCheck size={15}/> Passwords are hashed on the backend. Never reuse a sensitive password.</div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create account' : 'I already have an account'}</button><button className="primary-button" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : 'Sign in'} <ArrowRight size={15}/></button></div></>}</form></div>}
-    {showSetup && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowSetup(false);}}><div className="setup-modal"><button className="modal-close" onClick={() => setShowSetup(false)}><X size={18}/></button><div className="modal-icon"><Settings size={20}/></div><div className="eyebrow">WORKSPACE CONFIGURATION</div><h2>Set up your workspace</h2><p>Use Demo Mode now, or add your backend URL when your API is ready. API keys should stay on the server, never in this browser.</p><label className="field-label">BACKEND API BASE URL (OPTIONAL)</label><input className="text-input" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://your-api.onrender.com/api"/><div className="modal-hint"><ShieldCheck size={15}/> Leave blank to keep using local demo previews.</div><div className="modal-actions"><button className="secondary-button" onClick={() => {setApiUrl('');localStorage.removeItem('vt_api_url');localStorage.removeItem('vt_auth_token');setAuthToken('');setCurrentUser(null);setSaved([]);localStorage.setItem('vt_setup_done','yes');setSetupDone(true);setShowSetup(false);setNotice('Demo Mode enabled. Workspace preferences saved on this device.');}}>Use Demo Mode</button><button className="primary-button" onClick={runSetup}>Save settings <ArrowRight size={15}/></button></div></div></div>}
+    {showSetup && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowSetup(false);}}><div className="setup-modal"><button className="modal-close" onClick={() => setShowSetup(false)}><X size={18}/></button><div className="modal-icon"><Settings size={20}/></div><div className="eyebrow">WORKSPACE CONFIGURATION</div><h2>Set up your workspace</h2><p>Use Demo Mode now, or add your backend URL when your API is ready. API keys should stay on the server, never in this browser.</p><label className="field-label">BACKEND API BASE URL (OPTIONAL)</label><input className="text-input" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://your-api.onrender.com/api"/><div className="modal-hint"><ShieldCheck size={15}/> Leave blank to keep using local demo previews.</div><div className="modal-actions"><button className="secondary-button" onClick={() => {setApiUrl('');localStorage.removeItem('vt_api_url');localStorage.removeItem('vt_auth_token');setAuthToken('');setCurrentUser(null);setCloudSaved([]);localStorage.setItem('vt_setup_done','yes');setSetupDone(true);setShowSetup(false);setNotice('Demo Mode enabled. Workspace preferences saved on this device.');}}>Use Demo Mode</button><button className="primary-button" onClick={runSetup}>Save settings <ArrowRight size={15}/></button></div></div></div>}
   </div>;
 }
 
