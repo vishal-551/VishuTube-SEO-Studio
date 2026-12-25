@@ -39,6 +39,10 @@ jobs:
         working-directory: client
         run: npm run build -- --base=/VishuTube-SEO-Studio/
 
+      - name: Add SPA fallback page
+        working-directory: client
+        run: cp dist/index.html dist/404.html
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
