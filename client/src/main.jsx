@@ -197,7 +197,18 @@ function App() {
       localStorage.setItem('vt_auth_token', payload.token); setAuthToken(payload.token); setCurrentUser(payload.user); setSaved([]); setHistory([]); setShowAuth(false); setAuthPassword(''); setNotice('Signed in. Your personal workspace is ready.');
     } catch (error) { setNotice(error.message); } finally { setAuthBusy(false); }
   }
-  async function deleteSaved(id) {\n    const item = saved.find(x => x.id === id);\n    if (authToken && apiConfigured && item) {\n      try { const response = await fetch(apiUrl.replace(/\\/$/, '') + '/workspace/assets/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Delete failed.'); }\n      catch (error) { setNotice(error.message); return; }\n    }\n    setSaved(old => old.filter(x => x.id !== id));\n  }\n  function signOut() {
+  async function deleteSaved(id) {
+    const item = saved.find(x => x.id === id);
+    if (authToken && apiConfigured && item) {
+      try {
+        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Delete failed.');
+      } catch (error) { setNotice(error.message); return; }
+    }
+    setSaved(old => old.filter(x => x.id !== id));
+  }
+  function signOut() {
     localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); setHistory([]); setShowAuth(false);
     setNotice('Signed out. This browser is back in local demo mode.');
   }
