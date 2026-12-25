@@ -3,6 +3,7 @@ services:
     name: vishutube-seo-api
     runtime: node
     plan: free
+    autoDeployTrigger: off
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
@@ -27,6 +28,7 @@ services:
   - type: web
     name: vishutube-seo-web
     runtime: static
+    autoDeployTrigger: off
     rootDir: client
     buildCommand: npm install && npm run build
     staticPublishPath: dist
