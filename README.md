@@ -1,33 +1,102 @@
 # VishuTube SEO Studio
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fvishal-551%2FVishuTube-SEO-Studio)
+An AI-ready YouTube creator workspace for planning and organizing video metadata. The web interface includes a responsive dashboard, SEO workflows, keyword ideation, title and description drafting, tags and hashtags, video analysis preparation, channel planning, local saved work, and workspace settings.
 
-AI-assisted YouTube creator workspace. Public beta source repository.
+## Current build status
 
-## Included modules
-- AI SEO package: title options, descriptions, tags, hashtags, keyword ideas, thumbnail concepts and publishing checklist.
-- Keyword research: brainstormed primary, long-tail and search-intent ideas (not measured volume/difficulty).
-- Video analyzer: public video metadata and counters through YouTube Data API v3.
-- Topic/positioning idea generator for creator planning.
-- JWT + bcrypt registration/login endpoints backed by MongoDB.
-- Responsive React/Vite web UI and Electron desktop shell.
+### Available in the frontend
+- Responsive creator dashboard and navigation
+- SEO Studio workflow
+- Keyword Lab
+- Title Generator
+- Description Builder
+- Tags & Hashtags
+- Video Analyzer interface
+- Channel Planner
+- Saved Work and local History
+- Setup wizard and backend URL configuration
+- JSON export and copy actions
+- Demo Mode for exploring the UI without API keys or a database
 
-## Requirements
-Node.js 20+, npm. MongoDB is needed for accounts. AI generation needs an OpenAI-compatible API key. Video analysis needs a YouTube Data API v3 key.
+**Demo Mode uses clearly labelled sample/local preview output. It is not live AI generation, real keyword volume, or live YouTube analytics.** Live features are enabled in a later integration phase after the backend and provider credentials are configured.
 
-## Run locally
+### Backend
+- Express API service
+- MongoDB/Mongoose user model
+- JWT and bcrypt authentication routes
+- OpenAI-compatible generation endpoints
+- YouTube Data API public video metadata endpoint
+- The API service can boot without credentials so the frontend can be deployed first. Database-backed accounts and live API operations remain unavailable until configured.
+
+## Stack
+
+- Frontend: React 18, Vite, Lucide
+- Backend: Node.js, Express
+- Database: MongoDB Atlas (planned integration/configuration)
+- AI: OpenAI-compatible API (planned integration/configuration)
+- Hosting: Render Blueprint configuration
+- Desktop shell: Electron scaffold
+
+## Run locally — frontend first
+
+Requirements: Node.js 20+ and npm.
+
 ```bash
+cd client
 npm install
-cp .env.example server/.env
-# edit server/.env and set a strong JWT_SECRET plus API keys
 npm run dev
 ```
-Open http://localhost:5173. API health endpoint: http://localhost:4000/api/health.
 
-Build web client: `npm run build`. Start API: `npm start`. Set `VITE_API_URL` at build time for a deployed API. For desktop development, run the web dev server and then `npm run desktop` in another terminal.
+Open the local Vite URL shown in the terminal. The interface runs in Demo Mode without API keys.
 
-## Security
-Keep credentials only in `server/.env`. Never commit API keys or JWT secrets. Configure a restrictive CLIENT_ORIGIN and HTTPS before public deployment.
+## Run the API locally
 
-## Not yet production complete
-Email verification, password reset, YouTube OAuth/private channel analytics, billing, admin moderation, real image-file thumbnail scoring, automated competitor crawling, deployment, monitoring and security review are not implemented. Electron packaging/signing is not configured. The YouTube Data API public endpoint does not provide private impressions, CTR or audience retention. AI suggestions are not guarantees of ranking or views.
+```bash
+cd server
+npm install
+```
+
+Create a `.env` file in the server directory when you are ready to configure the API. Use the root `.env.example` as a reference. Do not commit real credentials.
+
+The server can start without MongoDB or JWT configuration for deployment readiness, but authentication and database features will not work until those values are supplied.
+
+## Render deployment
+
+The repository includes `render.yaml` for:
+- `vishutube-seo-web`: static React/Vite frontend
+- `vishutube-seo-api`: Node/Express API
+
+The frontend can be used in Demo Mode with no API URL. When the API is deployed and configured, open **Settings** in the app and add the backend base URL ending in `/api`.
+
+The backend needs these environment variables for full functionality:
+- `MONGODB_URI`: MongoDB Atlas connection string
+- `JWT_SECRET`: random secret of at least 32 characters
+- `AI_API_KEY`: provider API key, stored server-side only
+- `AI_BASE_URL`: optional OpenAI-compatible base URL
+- `AI_MODEL`: model identifier
+- `YOUTUBE_API_KEY`: optional YouTube Data API v3 key
+- `CLIENT_ORIGIN`: deployed frontend origin
+
+Never put provider secrets in Vite variables or browser storage. Only the non-secret backend URL is stored in the browser.
+
+## Important limitations
+
+- Keyword ideas are brainstormed suggestions, not measured search volume or difficulty.
+- Public YouTube Data API metadata does not expose private impressions, CTR or audience retention.
+- AI suggestions do not guarantee views, ranking or virality.
+- Email verification, password reset, billing, YouTube OAuth/private analytics, moderation and production security review are not yet implemented.
+- Saved assets and history in Demo Mode are stored in the current browser only. Export JSON files for backup.
+
+## Project layout
+
+```
+client/       React + Vite web app
+server/       Express API
+electron/     Desktop shell scaffold
+render.yaml   Render service configuration
+.env.example  Backend environment variable reference
+```
+
+## License
+
+Add a project license before redistributing this repository publicly.
