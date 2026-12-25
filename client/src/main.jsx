@@ -257,7 +257,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="top-left"><button className="menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumbs"><span>Workspace</span><i>/</i><b>{tab}</b></div></div><div className="top-actions"><div className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'API URL added' : 'Demo mode'}</div><button className="help-button" onClick={() => openTool('Help & Guide')}><CircleHelp size={17}/></button><button className="top-avatar" onClick={() => setShowAuth(true)} title={currentUser ? currentUser.email : 'Sign in or create account'}>{currentUser?.email?.[0]?.toUpperCase() || 'U'}</button></div></header>
       <div className="page-wrap">
-        <div className="page-heading"><div><div className="eyebrow">YOUTUBE CREATOR WORKSPACE</div><h1>{tab === 'Overview' ? 'Make every upload count.' : tab}</h1><p>{pageSubtitle}</p></div><button className="outline-button" onClick={() => setShowSetup(true)}><Settings size={15}/> Setup</button></div>
+        <div className="page-heading"><div><div className="eyebrow">YOUTUBE CREATOR WORKSPACE</div><h1>{tab === 'Overview' ? 'Make every upload count.' : tab}</h1><p>{pageSubtitle}</p></div><div className="page-heading-actions">{installPrompt && <button className="secondary-button" onClick={installApp}><Download size={14}/> Install app</button>}<button className="outline-button" onClick={() => setShowSetup(true)}><Settings size={15}/> Setup</button></div></div>
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice('')}><X size={15}/></button></div>}
 
         {tab === 'Overview' && <>
