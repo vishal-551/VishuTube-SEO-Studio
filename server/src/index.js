@@ -22,6 +22,7 @@ const User=mongoose.model('User',new mongoose.Schema({email:{type:String,unique:
 const SavedAsset=mongoose.model('SavedAsset',new mongoose.Schema({owner:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true,index:true},title:{type:String,required:true,maxlength:100},topic:{type:String,default:'',maxlength:1500},data:{type:mongoose.Schema.Types.Mixed,required:true}},{timestamps:true}));
 const AdminSetting=mongoose.model('AdminSetting',new mongoose.Schema({key:{type:String,unique:true,required:true},value:{type:mongoose.Schema.Types.Mixed,default:{}}},{timestamps:true}));
 const AdminAudit=mongoose.model('AdminAudit',new mongoose.Schema({actor:{type:mongoose.Schema.Types.ObjectId,ref:'User'},action:{type:String,required:true},target:{type:String,default:''},details:{type:mongoose.Schema.Types.Mixed,default:{}},ip:{type:String,default:''}},{timestamps:true}));
+const UsageEvent=mongoose.model('UsageEvent',new mongoose.Schema({owner:{type:mongoose.Schema.Types.ObjectId,ref:'User',index:true},tool:{type:String,required:true},status:{type:Number,default:0}},{timestamps:true}));
 const requireDatabase=(_req,res,next)=>mongoose.connection.readyState===1?next():res.status(503).json({error:'Account storage is temporarily unavailable. Please try again later.'});
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const requireAuth=async(req,res,next)=>{try{const header=req.headers.authorization||'';const token=header.startsWith('Bearer ')?header.slice(7):'';if(!token)return res.status(401).json({error:'Sign in to use your cloud workspace.'});const payload=jwt.verify(token,process.env.JWT_SECRET);const user=await User.findById(payload.id).select('_id email role plan');if(!user)return res.status(401).json({error:'Account not found.'});req.user=user;next();}catch(_e){res.status(401).json({error:'Invalid or expired session.'});}};
@@ -31,12 +32,12 @@ const requireAdmin=(req,res,next)=>req.user?.role==='admin'?next():res.status(40
 const auditAdmin=async(req,action,target='',details={})=>{try{await AdminAudit.create({actor:req.user?._id,action,target,details,ip:req.ip||''});}catch(e){console.error('Admin audit write failed:',e.message);}};
 app.use('/api/admin',requireDatabase,requireAuth,requireAdmin);
 app.get('/api/admin/overview',asyncRoute(async(req,res)=>{
-  const [users,admins,assets,recentUsers,recentAudit]=await Promise.all([
-    User.countDocuments(),User.countDocuments({role:'admin'}),SavedAsset.countDocuments(),
+  const [users,admins,assets,seoRequests,recentUsers,recentAudit]=await Promise.all([
+    User.countDocuments(),User.countDocuments({role:'admin'}),SavedAsset.countDocuments(),UsageEvent.countDocuments(),
     User.find().select('email role plan createdAt').sort({createdAt:-1}).limit(6).lean(),
     AdminAudit.find().sort({createdAt:-1}).limit(8).lean()
   ]);
-  res.json({overview:{users,admins,savedAssets:assets},recentUsers,recentAudit});
+  res.json({overview:{users,admins,savedAssets:assets,seoRequests},recentUsers,recentAudit});
 }));
 app.get('/api/admin/users',asyncRoute(async(req,res)=>{
   const q=String(req.query.q||'').trim().slice(0,120);
@@ -91,6 +92,8 @@ app.get('/api/admin/audit',asyncRoute(async(req,res)=>{
 
 app.use('/api/seo',requireDatabase,requireAuth);
 app.use('/api/seo',asyncRoute(async(req,res,next)=>{
+  const started=Date.now();
+  res.on('finish',()=>{UsageEvent.create({owner:req.user?._id,tool:req.path,status:res.statusCode}).catch(e=>console.error('Usage telemetry failed:',e.message));});
   const settings=await AdminSetting.findOne({key:'platform'}).lean();
   const path=req.path;
   const key=path==='/keywords'?'keywordLab':path==='/channel-audit'?'channelAudit':path==='/competitor-compare'?'competitorCompare':path==='/ideas'?'channelPlanner':path==='/generate'?({ 'Title Generator':'titleGenerator','Description Builder':'descriptionBuilder','Tags & Hashtags':'tagsHashtags','SEO Studio':'seoStudio' }[String(req.body.tool||'SEO Studio')]||'seoStudio'):path==='/analyze'?'channelAudit':null;
