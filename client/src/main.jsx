@@ -81,7 +81,7 @@ function buildDemo(topic, format, style, tool) {
 function App() {
   const [tab, setTab] = useState('Overview');
   const [topic, setTopic] = useState(SAMPLE_TOPIC);
-  const [format, setFormat] = useState('Gaming video');
+  const [format, setFormat] = useState('YouTube video');
   const [style, setStyle] = useState('Balanced SEO');
   const [videoUrl, setVideoUrl] = useState('');
   const [result, setResult] = useState(null);
@@ -141,7 +141,7 @@ function App() {
   }[tab] || 'Your creator workspace.';
 
   async function generate() {
-    if (!topic.trim()) { setNotice('Enter a video topic to continue.'); return; }
+    if (tab === 'Video Analyzer' ? !videoUrl.trim() : !topic.trim()) { setNotice(tab === 'Video Analyzer' ? 'Enter a YouTube video URL to continue.' : 'Enter a video topic to continue.'); return; }
     setBusy(true); setNotice('');
     const route = {
       'Keyword Lab': '/seo/keywords',
@@ -179,7 +179,7 @@ function App() {
     if (!result) return;
     if (authToken && apiConfigured) {
       try {
-        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic, data: result }) });
+        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic: tab === 'Video Analyzer' ? videoUrl : topic, data: result }) });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Cloud save failed.');
         setSaved(old => [payload.asset, ...old]); setNotice('Saved to your account workspace.'); return;
@@ -197,7 +197,7 @@ function App() {
       localStorage.setItem('vt_auth_token', payload.token); setAuthToken(payload.token); setCurrentUser(payload.user); setSaved([]); setHistory([]); setShowAuth(false); setAuthPassword(''); setNotice('Signed in. Your personal workspace is ready.');
     } catch (error) { setNotice(error.message); } finally { setAuthBusy(false); }
   }
-  function signOut() {
+  async function deleteSaved(id) {\n    const item = saved.find(x => x.id === id);\n    if (authToken && apiConfigured && item) {\n      try { const response = await fetch(apiUrl.replace(/\\/$/, '') + '/workspace/assets/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Delete failed.'); }\n      catch (error) { setNotice(error.message); return; }\n    }\n    setSaved(old => old.filter(x => x.id !== id));\n  }\n  function signOut() {
     localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); setHistory([]); setShowAuth(false);
     setNotice('Signed out. This browser is back in local demo mode.');
   }
@@ -250,7 +250,7 @@ function App() {
           {result && <ResultPanel result={result} title={resultTitle} onCopy={copyText} onSave={saveCurrent} onExport={exportCurrent} onClear={clearResult}/>}
         </>}
 
-        {tab === 'Saved Work' && <LibraryView items={visibleSaved} search={search} setSearch={setSearch} emptyTitle="No saved work yet" emptyText="Generate an asset and save it to build your library." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}} onDelete={id => setSaved(old => old.filter(x => x.id !== id))}/>}
+        {tab === 'Saved Work' && <LibraryView items={visibleSaved} search={search} setSearch={setSearch} emptyTitle="No saved work yet" emptyText="Generate an asset and save it to build your library." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}} onDelete={deleteSaved}/>}
         {tab === 'History' && <LibraryView items={visibleHistory} search={search} setSearch={setSearch} emptyTitle="No activity yet" emptyText="Your recent workflows will appear here." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}}/>}
         {tab === 'Settings' && <SettingsView apiUrl={apiUrl} setApiUrl={setApiUrl} onSave={runSetup} onSetup={() => setShowSetup(true)} apiConfigured={apiConfigured}/>}
         {tab === 'Help & Guide' && <HelpView onOpen={openTool}/>}
