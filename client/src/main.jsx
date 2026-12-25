@@ -167,7 +167,7 @@ function App() {
     try {
       let data;
       if (apiConfigured) {
-        const body = tab === 'Video Analyzer' ? { url: videoUrl } : { topic, contentType: format, tone: style, language: 'English' };
+        const body = tab === 'Video Analyzer' ? { url: videoUrl } : { topic, contentType: format, tone: style, language: 'English', tool: tab };
         const response = await fetch(apiUrl.replace(/\/$/, '') + route, {
           method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body)
         });
