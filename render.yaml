@@ -11,20 +11,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20
-      - key: MONGODB_URI
-        sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: AI_API_KEY
-        sync: false
-      - key: AI_BASE_URL
-        sync: false
       - key: AI_MODEL
         value: gpt-4o-mini
-      - key: YOUTUBE_API_KEY
-        sync: false
-      - key: CLIENT_ORIGIN
-        sync: false
   - type: web
     name: vishutube-seo-web
     runtime: static
@@ -32,6 +22,3 @@ services:
     rootDir: client
     buildCommand: npm install && npm run build
     staticPublishPath: dist
-    envVars:
-      - key: VITE_API_URL
-        sync: false
