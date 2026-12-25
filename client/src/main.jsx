@@ -103,6 +103,20 @@ function App() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  useEffect(() => {
+    const capture = event => { event.preventDefault(); setInstallPrompt(event); };
+    const installed = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', capture);
+    window.addEventListener('appinstalled', installed);
+    return () => { window.removeEventListener('beforeinstallprompt', capture); window.removeEventListener('appinstalled', installed); };
+  }, []);
+  async function installApp() {
+    if (!installPrompt) { setNotice('To install, open your browser menu and choose Install app or Add to Home Screen.'); return; }
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  }
 
   useEffect(() => { localStorage.setItem('vt_saved', JSON.stringify(saved)); }, [saved]);
   useEffect(() => { localStorage.setItem('vt_history', JSON.stringify(history.slice(0, 30))); }, [history]);
