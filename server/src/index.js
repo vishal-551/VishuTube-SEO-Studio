@@ -6,10 +6,14 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import OpenAI from 'openai';
 import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
 
 const app=express();
+app.disable('x-powered-by');
+app.use(helmet({crossOriginResourcePolicy:false}));
+const allowedOrigins=(process.env.CLIENT_ORIGIN||'').split(',').map(value=>value.trim()).filter(Boolean);
+app.use(cors({origin:(origin,callback)=>{if(!origin||allowedOrigins.length===0||allowedOrigins.includes(origin))return callback(null,true);return callback(new Error('Origin is not allowed by CORS.'));}}));
 const authLimiter=rateLimit({windowMs:15*60*1000,max:10,standardHeaders:true,legacyHeaders:false,message:{error:'Too many account attempts. Please try again later.'}});
-app.use(cors({origin:process.env.CLIENT_ORIGIN?.split(',')||true}));
 app.use(express.json({limit:'1mb'}));
 app.use('/api',rateLimit({windowMs:60000,max:50,standardHeaders:true,legacyHeaders:false}));
 app.use('/api/seo',rateLimit({windowMs:15*60*1000,max:12,standardHeaders:true,legacyHeaders:false,message:{error:'AI request limit reached. Please try again later.'}}));
