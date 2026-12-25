@@ -15,6 +15,11 @@ services:
         generateValue: true
       - key: AI_MODEL
         value: gpt-4o-mini
+      - key: CLIENT_ORIGIN
+        fromService:
+          type: web
+          name: your-seo-web
+          property: host
   - type: web
     name: your-seo-web
     runtime: static
