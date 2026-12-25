@@ -33,28 +33,28 @@ function buildDemo(topic, format, style, tool) {
   const words = slugWords(clean);
   const short = words.slice(0, 8).join(' ');
   const titleOptions = [
-    `${short} – You Won't Believe What Happens!`,
-    `I Tried ${short}… Here's What Happened`,
-    `${short} | Full Gameplay & Highlights`,
-    `The Ultimate ${short} Experience`,
-    `Can This ${short} Strategy Actually Work?`
+    `${short}: Complete Guide and Key Takeaways`,
+    `What You Should Know About ${short}`,
+    `${short} Explained: Tips, Examples and Details`,
+    `I Explored ${short} — Here's What I Learned`,
+    `A Beginner-Friendly Guide to ${short}`
   ];
-  const keywords = [...new Set([clean, ...words.slice(0, 4).map(w => `${w} gameplay`), `${clean} 2026`, `${clean} tips`, `${clean} highlights`, `${clean} Hindi`])];
+  const keywords = [...new Set([clean, `${clean} guide`, `${clean} tutorial`, `${clean} explained`, `${clean} review`, `${clean} for beginners`, ...words.slice(0, 4)])];
   if (tool === 'Keyword Lab') return {
-    'Primary keyword': clean, 'Keyword ideas': keywords.concat([clean + ' guide', clean + ' walkthrough', clean + ' best moments']),
-    'Long-tail keywords': [`how to play ${clean}`, `${clean} for beginners`, `${clean} full video Hindi`, `best ${clean} tips and tricks`],
-    'Search intent': ['Informational', 'Entertainment', 'How-to / tutorial'],
-    'Content angles': ['Beginner-friendly walkthrough', 'Top moments and highlights', 'Mistakes to avoid', 'A complete step-by-step guide']
+    'Primary keyword': clean, 'Keyword ideas': keywords.concat([`${clean} tips`, `${clean} examples`, `${clean} step by step`]),
+    'Long-tail keywords': [`how to understand ${clean}`, `${clean} for beginners`, `best ${clean} tips`, `${clean} complete guide`],
+    'Search intent': ['Informational', 'Educational', 'Commercial research'],
+    'Content angles': ['Beginner-friendly explanation', 'Step-by-step tutorial', 'Common mistakes and solutions', 'Practical examples and takeaways']
   };
-  if (tool === 'Title Generator') return { 'Title options': titleOptions, 'Recommended title': titleOptions[0], 'Why this angle': 'A clear topic plus a curiosity hook. Validate that the wording accurately reflects your video.' };
+  if (tool === 'Title Generator') return { 'Title options': titleOptions, 'Recommended title': titleOptions[0], 'Why this angle': 'A clear topic and useful promise. Validate that the wording accurately reflects your video.' };
   if (tool === 'Description Builder') return {
-    'Opening lines': `Watch ${clean} in this ${format.toLowerCase()}! In this video, we explore the key moments, highlights and details.`,
-    'Full description draft': `Welcome back! Today we're covering ${clean}.\n\nIn this video:\n• Main highlights and key moments\n• Gameplay, tips and useful details\n• What you should know before trying it\n\nIf you enjoyed the video, like, comment and subscribe for more.\n\n#YouTube #Gaming #${words[0] || 'Creator'}`,
-    'Suggested chapters': ['00:00 Introduction (replace with actual timestamp)', 'Add your first key moment', 'Add your main section', 'Final thoughts']
+    'Opening lines': `Learn about ${clean} in this ${format.toLowerCase()}. This video covers the main ideas, useful details and practical takeaways.`,
+    'Full description draft': `In this video, we explore ${clean}.\n\nWhat you will learn:\n• The key ideas and important details\n• Practical examples and useful context\n• Tips to help you take the next step\n\nIf this video helps, share your thoughts in the comments and subscribe for more useful content.\n\n#YouTube #Creator`,
+    'Suggested chapters': ['00:00 Introduction (replace with actual timestamp)', 'Add your first key section', 'Add your main explanation', 'Summary and next steps']
   };
   if (tool === 'Tags & Hashtags') return {
-    'Tags': keywords.concat([clean + ' shorts', 'youtube gaming', 'gaming community', 'walkthrough']),
-    'Hashtags': ['#' + (words[0] || 'YouTube').replace(/[^a-z0-9]/gi, ''), '#YouTubeGaming', '#Gameplay', '#HindiGaming'],
+    'Tags': keywords.concat([`${clean} tips`, `${clean} examples`, 'youtube tutorial', 'educational video']),
+    'Hashtags': ['#YouTube', '#Tutorial', '#Creator'],
     'Primary phrase': clean
   };
   if (tool === 'Video Analyzer') return {
@@ -63,15 +63,15 @@ function buildDemo(topic, format, style, tool) {
     'Not available from public metadata': ['Impressions and click-through rate', 'Audience retention', 'Private channel analytics']
   };
   if (tool === 'Channel Planner') return {
-    '7-day content plan': ['Day 1 · Publish a searchable tutorial', 'Day 2 · Share a short highlight', 'Day 3 · Reply to comments and note viewer questions', 'Day 4 · Publish a related follow-up', 'Day 5 · Test a new thumbnail concept', 'Day 6 · Create a community post', 'Day 7 · Review available analytics and plan the next topic'],
-    'Content pillars': ['Searchable guides', 'Entertainment and highlights', 'Community-led videos'],
+    '7-day content plan': ['Day 1 · Publish a searchable tutorial', 'Day 2 · Share a short key takeaway', 'Day 3 · Reply to comments and note viewer questions', 'Day 4 · Publish a related follow-up', 'Day 5 · Test a new thumbnail concept', 'Day 6 · Create a community post', 'Day 7 · Review available analytics and plan the next topic'],
+    'Content pillars': ['Searchable guides', 'Educational explainers', 'Community-led videos'],
     'Reminder': 'Use your own channel analytics to validate performance.'
   };
   return {
     'Recommended title': titleOptions[0], 'Title options': titleOptions,
-    'Description draft': `Discover ${clean} in this ${format.toLowerCase()}. Watch the highlights, key moments and useful details. Subscribe for more videos.\n\n#YouTube #Creator #${words[0] || 'Video'}`,
-    'Tags': keywords.concat([clean + ' Hindi', clean + ' highlights', 'youtube creator']),
-    'Hashtags': ['#YouTube', '#Creator', '#' + (words[0] || 'Video').replace(/[^a-z0-9]/gi, '')],
+    'Description draft': `Discover ${clean} in this ${format.toLowerCase()}. Explore the key ideas, examples and practical takeaways. Subscribe for more useful videos.\n\n#YouTube #Creator`,
+    'Tags': keywords.concat([`${clean} guide`, `${clean} explained`, 'youtube creator']),
+    'Hashtags': ['#YouTube', '#Creator', '#Video'],
     'Primary keyword': clean,
     'Thumbnail concepts': ['One clear focal subject with strong contrast', 'A readable emotion or action moment', 'Minimal text: 2–4 words maximum'],
     'Publishing checklist': ['Title accurately matches the video', 'Opening description explains the value', 'Tags are relevant, not repetitive', 'Thumbnail is readable on mobile', 'Chapters match actual timestamps']
