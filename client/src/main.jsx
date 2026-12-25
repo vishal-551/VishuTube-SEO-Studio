@@ -103,6 +103,8 @@ function App() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [testBusy, setTestBusy] = useState(false);
+  const [apiHealth, setApiHealth] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   useEffect(() => {
     const capture = event => { event.preventDefault(); setInstallPrompt(event); };
@@ -233,6 +235,18 @@ function App() {
     a.href = url; a.download = 'vishutube-seo-result.json'; a.click(); URL.revokeObjectURL(url);
   }
   function clearResult() { setResult(null); setNotice(''); }
+  async function testApiConnection() {
+    if (!apiUrl.trim()) { setNotice('Add your backend API URL first.'); return; }
+    setTestBusy(true); setApiHealth(null);
+    try {
+      const response = await fetch(apiUrl.replace(/\/$/, '') + '/health');
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) throw new Error(payload.error || 'Backend health check failed.');
+      setApiHealth(payload);
+      setNotice('Backend is reachable. Database: ' + payload.database + '.');
+    } catch (error) { setNotice(error.message || 'Could not reach the backend.'); }
+    finally { setTestBusy(false); }
+  }
   function runSetup() {
     localStorage.setItem('vt_api_url', apiUrl.trim());
     if (!apiUrl.trim()) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); }
@@ -278,7 +292,7 @@ function App() {
 
         {tab === 'Saved Work' && <LibraryView items={visibleSaved} storageLabel={currentUser ? 'to your account' : 'locally in this browser'} search={search} setSearch={setSearch} emptyTitle="No saved work yet" emptyText="Generate an asset and save it to build your library." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}} onDelete={deleteSaved}/>}
         {tab === 'History' && <LibraryView items={visibleHistory} search={search} setSearch={setSearch} emptyTitle="No activity yet" emptyText="Your recent workflows will appear here." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}}/>}
-        {tab === 'Settings' && <SettingsView apiUrl={apiUrl} setApiUrl={setApiUrl} onSave={runSetup} onSetup={() => setShowSetup(true)} apiConfigured={apiConfigured} currentUser={currentUser}/>}
+        {tab === 'Settings' && <SettingsView apiUrl={apiUrl} setApiUrl={setApiUrl} onSave={runSetup} onTest={testApiConnection} testBusy={testBusy} apiHealth={apiHealth} onSetup={() => setShowSetup(true)} apiConfigured={apiConfigured} currentUser={currentUser}/>}
         {tab === 'Help & Guide' && <HelpView onOpen={openTool}/>}
         <footer className="footer"><div><b>VishuTube SEO Studio</b><span>Creator tools, organized in one workspace.</span></div><span>Public beta · {apiConfigured ? 'Custom API mode' : 'Demo mode'}</span></footer>
       </div>
@@ -300,8 +314,8 @@ function ResultPanel({result, title, onCopy, onSave, onExport, onClear}) {
 function LibraryView({items, storageLabel, search, setSearch, emptyTitle, emptyText, onOpen, onDelete}) {
   return <div className="surface-card library-card"><div className="library-toolbar"><div><h2>Workspace library</h2><p>Saved {storageLabel || 'locally in this browser'}. Export important work for backup.</p></div><div className="search-field"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search your work"/></div></div>{items.length ? <div className="library-list">{items.map(item => <div className="library-item" key={item.id}><div className="library-file"><FileText size={18}/></div><div className="library-info"><b>{item.title}</b><span>{item.topic}</span><small>{item.date}</small></div><button className="secondary-button" onClick={() => onOpen(item)}>Open <ArrowRight size={13}/></button>{onDelete && <button className="icon-button" onClick={() => onDelete(item.id)} title="Delete"><X size={15}/></button>}</div>)}</div> : <EmptyState icon={Filter} title={emptyTitle} text={emptyText}/>}</div>;
 }
-function SettingsView({apiUrl, setApiUrl, onSave, onSetup, apiConfigured, currentUser}) {
-  return <div className="settings-grid"><div className="surface-card settings-panel"><div className="card-heading"><div><h2>API connection</h2><p>Connect your backend when it is deployed.</p></div><span className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'Configured' : 'Not connected'}</span></div><label className="field-label">BACKEND API BASE URL</label><input className="text-input" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://your-api.onrender.com/api"/><p className="settings-help">Example: https://your-service.onrender.com/api. Do not paste OpenAI, MongoDB or YouTube API secrets here.</p><button className="primary-button" onClick={onSave}>Save connection <Check size={15}/></button></div><div className="surface-card settings-panel"><div className="card-heading"><div><h2>Integrations</h2><p>Optional services for the next setup phase.</p></div><Link2 size={19}/></div><Integration name="AI provider" detail="OpenAI-compatible API · server-side key" status="Needs backend setup"/><Integration name="Database" detail="MongoDB Atlas · accounts and persistent data" status="Needs backend setup"/><Integration name="YouTube Data API" detail="Public video metadata and channel resources" status="Optional"/><Integration name="YouTube OAuth" detail="Authorized creator analytics, where approved" status="Future phase"/></div><div className="surface-card settings-panel"><h2>Data & privacy</h2><p className="settings-help">{currentUser ? 'Your saved assets are associated with your signed-in account. Browser history remains local to this device.' : 'Saved assets and history currently stay in this browser local storage. Clearing browser data may remove them.'} Do not store passwords or API secrets in saved notes.</p><button className="secondary-button" onClick={onSetup}><Settings size={14}/> Open setup wizard</button></div></div>;
+function SettingsView({apiUrl, setApiUrl, onSave, onTest, testBusy, apiHealth, onSetup, apiConfigured, currentUser}) {
+  return <div className="settings-grid"><div className="surface-card settings-panel"><div className="card-heading"><div><h2>API connection</h2><p>Connect your backend when it is deployed.</p></div><span className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'Configured' : 'Not connected'}</span></div><label className="field-label">BACKEND API BASE URL</label><input className="text-input" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://your-api.onrender.com/api"/><p className="settings-help">Example: https://your-service.onrender.com/api. Do not paste OpenAI, MongoDB or YouTube API secrets here.</p><div className="settings-actions"><button className="secondary-button" onClick={onTest} disabled={testBusy}>{testBusy ? 'Checking…' : 'Test connection'} <Activity size={14}/></button><button className="primary-button" onClick={onSave}>Save connection <Check size={15}/></button></div>{apiHealth && <p className="settings-help">Last check: API reachable · Database {apiHealth.database}.</p>}</div><div className="surface-card settings-panel"><div className="card-heading"><div><h2>Integrations</h2><p>Optional services for the next setup phase.</p></div><Link2 size={19}/></div><Integration name="AI provider" detail="OpenAI-compatible API · server-side key" status="Needs backend setup"/><Integration name="Database" detail="MongoDB Atlas · accounts and persistent data" status="Needs backend setup"/><Integration name="YouTube Data API" detail="Public video metadata and channel resources" status="Optional"/><Integration name="YouTube OAuth" detail="Authorized creator analytics, where approved" status="Future phase"/></div><div className="surface-card settings-panel"><h2>Data & privacy</h2><p className="settings-help">{currentUser ? 'Your saved assets are associated with your signed-in account. Browser history remains local to this device.' : 'Saved assets and history currently stay in this browser local storage. Clearing browser data may remove them.'} Do not store passwords or API secrets in saved notes.</p><button className="secondary-button" onClick={onSetup}><Settings size={14}/> Open setup wizard</button></div></div>;
 }
 function Integration({name, detail, status}) { return <div className="integration-row"><div><b>{name}</b><small>{detail}</small></div><span>{status}</span></div>; }
 function HelpView({onOpen}) {
