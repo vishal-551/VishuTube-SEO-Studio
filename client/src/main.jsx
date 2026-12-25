@@ -186,7 +186,7 @@ function App() {
       }
       setResult(data);
       setResultTitle(tab);
-      setHistory(old => [{ id: Date.now(), title: tab, topic: ['Channel Audit','Competitor Compare'].includes(tab) ? videoUrl : topic, date: new Date().toLocaleString(), data }, ...old].slice(0, 30));
+      setHistory(old => [{ id: Date.now(), title: tab, topic: ['Channel Audit','Competitor Compare'].includes(resultTitle) ? videoUrl : topic, date: new Date().toLocaleString(), data }, ...old].slice(0, 30));
       if (!apiConfigured) setNotice('Preview generated in Demo Mode. Live services are managed by Your SEO.');
     } catch (error) {
       setNotice(error.message + ' Please try again later.');
@@ -207,7 +207,7 @@ function App() {
         setCloudSaved(old => [payload.asset, ...old]); setNotice('Saved to your account workspace.'); return;
       } catch (error) { setNotice(error.message); return; }
     }
-    setSaved(old => [{ id: Date.now(), title: resultTitle, topic: tab === 'Channel Audit' ? videoUrl : topic, date: new Date().toLocaleString(), data: result }, ...old]);
+    setSaved(old => [{ id: Date.now(), title: resultTitle, topic: ['Channel Audit','Competitor Compare'].includes(resultTitle) ? videoUrl : topic, date: new Date().toLocaleString(), data: result }, ...old]);
     setNotice('Saved to this browser. Sign in after backend setup to sync across devices.');
   }
   async function submitAuth(event) {
