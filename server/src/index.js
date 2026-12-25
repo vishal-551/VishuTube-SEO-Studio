@@ -41,7 +41,8 @@ app.get('/api/admin/overview',asyncRoute(async(req,res)=>{
 app.get('/api/admin/users',asyncRoute(async(req,res)=>{
   const q=String(req.query.q||'').trim().slice(0,120);
   const page=Math.max(1,Number(req.query.page)||1),limit=25;
-  const filter=q?{email:{$regex:q.replace(/[.*+?^${}()|[\]\\]/g,'\\app.use('/api/seo',requireDatabase,requireAuth);'),$options:'i'}}:{};
+  const safeQuery=q.replace(/[^a-zA-Z0-9.@+_-]/g,'');
+  const filter=safeQuery?{email:{$regex:safeQuery,$options:'i'}}:{};
   const [users,total]=await Promise.all([User.find(filter).select('email role plan createdAt').sort({createdAt:-1}).skip((page-1)*limit).limit(limit).lean(),User.countDocuments(filter)]);
   res.json({users,total,page,pages:Math.max(1,Math.ceil(total/limit))});
 }));
