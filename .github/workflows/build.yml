@@ -5,9 +5,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  web-build:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -16,8 +20,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - name: Install dependencies
         run: npm install
+      - name: Check backend JavaScript syntax
+        run: node --check server/src/index.js
       - name: Build web app
         run: npm run build
