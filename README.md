@@ -1,5 +1,7 @@
 # VishuTube SEO Studio
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
+
 AI-assisted YouTube creator workspace. Public beta source repository.
 
 ## Included modules
