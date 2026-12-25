@@ -34,7 +34,7 @@ When creating the Blueprint, Render asks for the values marked `sync: false`. En
 The API startup now refuses to run without a MongoDB URI and a JWT secret of at least 32 characters. Render generates the JWT secret from the Blueprint.
 
 ## MongoDB Atlas network security
-Use the Atlas/Render integration guidance to configure the Atlas AWS cluster and add the Render service's static outbound IP addresses to the Atlas IP access list. Do not use `0.0.0.0/0) as a permanent shortcut; it permits connections from any IP. Create a dedicated least-privilege database user and keep its password only inside the Render secret variable. See the official [MongoDB Atlas + Render integration](https://www.mongodb.com/docs/atlas/reference/partner-integrations/render/).
+Use the Atlas/Render integration guidance to configure the Atlas AWS cluster and add the Render service's static outbound IP addresses to the Atlas IP access list. Do not use `0.0.0.0/0`) as a permanent shortcut; it permits connections from any IP. Create a dedicated least-privilege database user and keep its password only inside the Render secret variable. See the official [MongoDB Atlas + Render integration](https://www.mongodb.com/docs/atlas/reference/partner-integrations/render/).
 
 ## Manual approval
 Creating the Blueprint provisions two Render services and may incur charges depending on selected plans and usage. Review the plan and service list in Render before selecting **Deploy Blueprint**. No paid resources should be approved without checking the current pricing.
