@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: vishutube-seo-api
+    name: your-seo-api
     runtime: node
     plan: free
     autoDeployTrigger: off
@@ -16,7 +16,7 @@ services:
       - key: AI_MODEL
         value: gpt-4o-mini
   - type: web
-    name: vishutube-seo-web
+    name: your-seo-web
     runtime: static
     autoDeployTrigger: off
     rootDir: client
