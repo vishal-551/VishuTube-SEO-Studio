@@ -159,6 +159,7 @@ function App() {
 
   async function generate() {
     if (tab === 'Video Analyzer' ? !videoUrl.trim() : !topic.trim()) { setNotice(tab === 'Video Analyzer' ? 'Enter a YouTube video URL to continue.' : 'Enter a video topic to continue.'); return; }
+    if (apiConfigured && !authToken) { setNotice('Sign in or create an account to use live AI and YouTube services.'); setShowAuth(true); return; }
     setBusy(true); setNotice('');
     const route = {
       'Keyword Lab': '/seo/keywords',
@@ -173,7 +174,7 @@ function App() {
           method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body)
         });
         data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'The API request failed.');
+        if (!response.ok) { if (response.status === 401) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setShowAuth(true); } throw new Error(data.error || 'The API request failed.'); }
         data = data.result || data;
       } else {
         await new Promise(resolve => setTimeout(resolve, 550));
