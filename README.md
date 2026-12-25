@@ -85,7 +85,7 @@ Never put provider secrets in Vite variables or browser storage. Only the non-se
 - Public YouTube Data API metadata does not expose private impressions, CTR or audience retention.
 - AI suggestions do not guarantee views, ranking or virality.
 - Email verification, password reset, billing, YouTube OAuth/private analytics, moderation and production security review are not yet implemented.
-- Saved assets and history in Demo Mode are stored in the current browser only. Export JSON files for backup.
+- Saved assets and history in Demo Mode are stored in the current browser only. They are not synced between devices or protected by individual accounts yet. Export JSON files for backup. Account-based, multi-user cloud workspaces are a later integration milestone.
 
 ## Project layout
 
