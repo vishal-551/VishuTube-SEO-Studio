@@ -9,7 +9,8 @@ import {
 } from 'lucide-react';
 import './style.css';
 
-const configuredApi = String(import.meta.env.VITE_API_URL || '').replace(/\\/$/, '');
+const rawConfiguredApi = String(import.meta.env.VITE_API_URL || '').replace(/\\/$/, '');
+const configuredApi = rawConfiguredApi ? (rawConfiguredApi.startsWith('http') ? rawConfiguredApi : 'https://' + rawConfiguredApi) : '';
 const DEFAULT_API = configuredApi ? (configuredApi.endsWith('/api') ? configuredApi : configuredApi + '/api') : (window.location.hostname.endsWith('github.io') ? '' : '/api');
 const NAV = [
   { group: 'WORKSPACE', items: [
@@ -95,7 +96,6 @@ function App() {
   const [cloudSaved, setCloudSaved] = useState([]);
   const [history, setHistory] = useState(() => readStore('vt_history', []));
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [showSetup, setShowSetup] = useState(false);
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('vt_setup_done') === 'yes');
   const [search, setSearch] = useState('');
   const [activeSection, setActiveSection] = useState('All');
@@ -288,7 +288,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="top-left"><button className="menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumbs"><span>Workspace</span><i>/</i><b>{tab}</b></div></div><div className="top-actions"><div className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'Live workspace' : 'Demo mode'}</div><button className="help-button" onClick={() => openTool('Help & Guide')}><CircleHelp size={17}/></button><button className="top-avatar" onClick={() => setShowAuth(true)} title={currentUser ? currentUser.email : 'Sign in or create account'}>{currentUser?.email?.[0]?.toUpperCase() || 'U'}</button></div></header>
       <div className="page-wrap">
-        <div className="page-heading"><div><div className="eyebrow">YOUTUBE CREATOR WORKSPACE</div><h1>{tab === 'Overview' ? 'Make every upload count.' : tab}</h1><p>{pageSubtitle}</p></div><div className="page-heading-actions">{installPrompt && <button className="secondary-button" onClick={installApp}><Download size={14}/> Install app</button>}<button className="outline-button" onClick={() => setShowSetup(true)}><Settings size={15}/> Setup</button></div></div>
+        <div className="page-heading"><div><div className="eyebrow">YOUTUBE CREATOR WORKSPACE</div><h1>{tab === 'Overview' ? 'Make every upload count.' : tab}</h1><p>{pageSubtitle}</p></div><div className="page-heading-actions">{installPrompt && <button className="secondary-button" onClick={installApp}><Download size={14}/> Install app</button>}</div></div>
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice('')}><X size={15}/></button></div>}
 
         {tab === 'Overview' && <>
@@ -308,13 +308,12 @@ function App() {
 
         {tab === 'Saved Work' && <LibraryView items={visibleSaved} storageLabel={currentUser ? 'to your account' : 'locally in this browser'} search={search} setSearch={setSearch} emptyTitle="No saved work yet" emptyText="Generate an asset and save it to build your library." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}} onDelete={deleteSaved}/>}
         {tab === 'History' && <LibraryView items={visibleHistory} search={search} setSearch={setSearch} emptyTitle="No activity yet" emptyText="Your recent workflows will appear here." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}}/>}
-        {tab === 'Settings' && <SettingsView apiUrl={apiUrl} setApiUrl={setApiUrl} onSave={runSetup} onTest={testApiConnection} testBusy={testBusy} apiHealth={apiHealth} onSetup={() => setShowSetup(true)} apiConfigured={apiConfigured} currentUser={currentUser}/>}
+        {tab === 'Settings' && <SettingsView currentUser={currentUser}/>}
         {tab === 'Help & Guide' && <HelpView onOpen={openTool}/>}
         <footer className="footer"><div><b>Your SEO</b><span>Creator tools, organized in one workspace.</span></div><span>Public beta · {apiConfigured ? 'Custom API mode' : 'Demo mode'}</span></footer>
       </div>
     </main>
     {showAuth && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowAuth(false);}}><form className="setup-modal" onSubmit={submitAuth}><button type="button" className="modal-close" onClick={() => setShowAuth(false)}><X size={18}/></button><div className="modal-icon"><ShieldCheck size={20}/></div><div className="eyebrow">PERSONAL CREATOR WORKSPACE</div><h2>{currentUser ? 'Your account' : authMode === 'register' ? 'Create your account' : 'Sign in to your workspace'}</h2>{currentUser ? <><p>Signed in as {currentUser.email}. Your saved work is associated with this account.</p><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => {setShowAuth(false);openTool('Settings');}}>Settings</button><button type="button" className="secondary-button danger-button" onClick={deleteAccount}>Delete account</button><button type="button" className="primary-button" onClick={signOut}>Sign out</button></div></> : <><p>Create an account to keep saved SEO assets separate from other creators and sync them through the configured backend.</p><label className="field-label">EMAIL ADDRESS</label><input className="text-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="field-label">PASSWORD</label><input className="text-input" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="At least 8 characters"/><div className="modal-hint"><ShieldCheck size={15}/> Passwords are hashed on the backend. Never reuse a sensitive password.</div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create account' : 'I already have an account'}</button><button className="primary-button" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : 'Sign in'} <ArrowRight size={15}/></button></div></>}</form></div>}
-    {showSetup && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowSetup(false);}}><div className="setup-modal"><button className="modal-close" onClick={() => setShowSetup(false)}><X size={18}/></button><div className="modal-icon"><Settings size={20}/></div><div className="eyebrow">WORKSPACE CONFIGURATION</div><h2>Set up your workspace</h2><p>Use Demo Mode now, or add your backend URL when your API is ready. API keys should stay on the server, never in this browser.</p><label className="field-label">BACKEND API BASE URL (OPTIONAL)</label><input className="text-input" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://your-api.onrender.com/api"/><div className="modal-hint"><ShieldCheck size={15}/> Leave blank to keep using local demo previews.</div><div className="modal-actions"><button className="secondary-button" onClick={() => {setApiUrl('');localStorage.removeItem('vt_api_url');localStorage.removeItem('vt_auth_token');setAuthToken('');setCurrentUser(null);setCloudSaved([]);localStorage.setItem('vt_setup_done','yes');setSetupDone(true);setShowSetup(false);setNotice('Demo Mode enabled. Workspace preferences saved on this device.');}}>Use Demo Mode</button><button className="primary-button" onClick={runSetup}>Save settings <ArrowRight size={15}/></button></div></div></div>}
   </div>;
 }
 
