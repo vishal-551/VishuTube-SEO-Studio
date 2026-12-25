@@ -18,7 +18,7 @@ services:
   - type: web
     name: your-seo-web
     runtime: static
-    autoDeployTrigger: off
+    autoDeployTrigger: commit
     rootDir: client
     buildCommand: npm install && npm run build
     staticPublishPath: dist
