@@ -100,7 +100,7 @@ Never put provider secrets in Vite variables or browser storage. Only the non-se
 ## Account and workspace behavior
 
 - Without a configured backend URL and MongoDB connection, the app remains in local Demo Mode.
-- With the backend configured, users can register/sign in and save assets to their own account workspace. Saved records are filtered by the authenticated account.
+- With the backend configured, users can register/sign in, use live AI/YouTube endpoints and save assets to their own account workspace. Live SEO routes and saved records are scoped to authenticated accounts.
 - Browser-local history is not yet cloud-synced. Email verification, password reset, OAuth sign-in and account deletion are not implemented.
 - Do not deploy account features until you have configured MongoDB Atlas, a strong JWT secret, HTTPS and the allowed frontend origin.
 
