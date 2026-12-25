@@ -1,29 +1,31 @@
 # VishuTube SEO Studio
 
-AI-powered YouTube creator SEO workspace with a React + Vite frontend, Node.js + Express API, MongoDB-backed authentication, and Electron desktop shell.
+AI-assisted YouTube creator workspace. Public beta source repository.
 
-## Project status
+## Included modules
+- AI SEO package: title options, descriptions, tags, hashtags, keyword ideas, thumbnail concepts and publishing checklist.
+- Keyword research: brainstormed primary, long-tail and search-intent ideas (not measured volume/difficulty).
+- Video analyzer: public video metadata and counters through YouTube Data API v3.
+- Topic/positioning idea generator for creator planning.
+- JWT + bcrypt registration/login endpoints backed by MongoDB.
+- Responsive React/Vite web UI and Electron desktop shell.
 
-This repository is the public home for the VishuTube SEO Studio project. The UI includes Dashboard, AI SEO Generator, Video Analyzer, Keyword Research, Tags & Hashtags, Description Builder, Competitor Analysis, Thumbnail Analyzer, YouTube Tools, and Settings.
+## Requirements
+Node.js 20+, npm. MongoDB is needed for accounts. AI generation needs an OpenAI-compatible API key. Video analysis needs a YouTube Data API v3 key.
 
-## Stack
+## Run locally
+```bash
+npm install
+cp .env.example server/.env
+# edit server/.env and set a strong JWT_SECRET plus API keys
+npm run dev
+```
+Open http://localhost:5173. API health endpoint: http://localhost:4000/api/health.
 
-- React + Vite
-- Node.js + Express
-- MongoDB + JWT
-- Electron
-- AI provider API (server-side key)
-- YouTube Data API (public video metadata)
+Build web client: `npm run build`. Start API: `npm start`. Set `VITE_API_URL` at build time for a deployed API. For desktop development, run the web dev server and then `npm run desktop` in another terminal.
 
-## Local setup
+## Security
+Keep credentials only in `server/.env`. Never commit API keys or JWT secrets. Configure a restrictive CLIENT_ORIGIN and HTTPS before public deployment.
 
-1. Install Node.js 20 or newer and MongoDB.
-2. Copy `.env.example` to `server/.env` and configure credentials.
-3. Install dependencies with `npm install`.
-4. Start development with `npm run dev`.
-
-Never commit API keys, JWT secrets, or database credentials. AI output and keyword suggestions should be validated; they are not guaranteed ranking metrics.
-
-## Current limitations
-
-Production readiness requires end-to-end testing, email verification, password recovery, payment integration, admin controls, OAuth-based channel analytics, and deployment hardening.
+## Not yet production complete
+Email verification, password reset, YouTube OAuth/private channel analytics, billing, admin moderation, real image-file thumbnail scoring, automated competitor crawling, deployment, monitoring and security review are not implemented. Electron packaging/signing is not configured. The YouTube Data API public endpoint does not provide private impressions, CTR or audience retention. AI suggestions are not guarantees of ranking or views.
