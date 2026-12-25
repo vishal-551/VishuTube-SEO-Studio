@@ -6,7 +6,7 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 
 ### Available in the frontend
 - Responsive creator dashboard and navigation
-- SEO Studio workflow
+- SEO Studio workflow with content format, optimization style and multi-language output controls
 - Keyword Lab
 - Title Generator
 - Description Builder
