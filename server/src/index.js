@@ -20,9 +20,73 @@ app.use('/api',rateLimit({windowMs:60000,max:50,standardHeaders:true,legacyHeade
 app.use('/api/seo',rateLimit({windowMs:15*60*1000,max:12,standardHeaders:true,legacyHeaders:false,message:{error:'AI request limit reached. Please try again later.'}}));
 const User=mongoose.model('User',new mongoose.Schema({email:{type:String,unique:true,required:true},passwordHash:{type:String,required:true},role:{type:String,default:'user'},plan:{type:String,default:'free'}},{timestamps:true}));
 const SavedAsset=mongoose.model('SavedAsset',new mongoose.Schema({owner:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true,index:true},title:{type:String,required:true,maxlength:100},topic:{type:String,default:'',maxlength:1500},data:{type:mongoose.Schema.Types.Mixed,required:true}},{timestamps:true}));
+const AdminSetting=mongoose.model('AdminSetting',new mongoose.Schema({key:{type:String,unique:true,required:true},value:{type:mongoose.Schema.Types.Mixed,default:{}}},{timestamps:true}));
+const AdminAudit=mongoose.model('AdminAudit',new mongoose.Schema({actor:{type:mongoose.Schema.Types.ObjectId,ref:'User'},action:{type:String,required:true},target:{type:String,default:''},details:{type:mongoose.Schema.Types.Mixed,default:{}},ip:{type:String,default:''}},{timestamps:true}));
 const requireDatabase=(_req,res,next)=>mongoose.connection.readyState===1?next():res.status(503).json({error:'Account storage is temporarily unavailable. Please try again later.'});
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 const requireAuth=async(req,res,next)=>{try{const header=req.headers.authorization||'';const token=header.startsWith('Bearer ')?header.slice(7):'';if(!token)return res.status(401).json({error:'Sign in to use your cloud workspace.'});const payload=jwt.verify(token,process.env.JWT_SECRET);const user=await User.findById(payload.id).select('_id email role plan');if(!user)return res.status(401).json({error:'Account not found.'});req.user=user;next();}catch(_e){res.status(401).json({error:'Invalid or expired session.'});}};
+
+
+const requireAdmin=(req,res,next)=>req.user?.role==='admin'?next():res.status(403).json({error:'Administrator access required.'});
+const auditAdmin=async(req,action,target='',details={})=>{try{await AdminAudit.create({actor:req.user?._id,action,target,details,ip:req.ip||''});}catch(e){console.error('Admin audit write failed:',e.message);}};
+app.use('/api/admin',requireDatabase,requireAuth,requireAdmin);
+app.get('/api/admin/overview',asyncRoute(async(req,res)=>{
+  const [users,admins,assets,recentUsers,recentAudit]=await Promise.all([
+    User.countDocuments(),User.countDocuments({role:'admin'}),SavedAsset.countDocuments(),
+    User.find().select('email role plan createdAt').sort({createdAt:-1}).limit(6).lean(),
+    AdminAudit.find().sort({createdAt:-1}).limit(8).lean()
+  ]);
+  res.json({overview:{users,admins,savedAssets:assets},recentUsers,recentAudit});
+}));
+app.get('/api/admin/users',asyncRoute(async(req,res)=>{
+  const q=String(req.query.q||'').trim().slice(0,120);
+  const page=Math.max(1,Number(req.query.page)||1),limit=25;
+  const filter=q?{email:{$regex:q.replace(/[.*+?^${}()|[\]\\]/g,'\\app.use('/api/seo',requireDatabase,requireAuth);'),$options:'i'}}:{};
+  const [users,total]=await Promise.all([User.find(filter).select('email role plan createdAt').sort({createdAt:-1}).skip((page-1)*limit).limit(limit).lean(),User.countDocuments(filter)]);
+  res.json({users,total,page,pages:Math.max(1,Math.ceil(total/limit))});
+}));
+app.patch('/api/admin/users/:id',asyncRoute(async(req,res)=>{
+  if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({error:'Invalid user ID.'});
+  const updates={};
+  if(['user','admin'].includes(req.body.role))updates.role=req.body.role;
+  if(['free','pro','business'].includes(req.body.plan))updates.plan=req.body.plan;
+  if(!Object.keys(updates).length)return res.status(400).json({error:'Choose a valid role or plan.'});
+  if(req.params.id===String(req.user._id)&&updates.role==='user')return res.status(400).json({error:'You cannot remove your own administrator role.'});
+  const target=await User.findById(req.params.id);
+  if(!target)return res.status(404).json({error:'User not found.'});
+  if(target.role==='admin'&&updates.role==='user'&&await User.countDocuments({role:'admin'})<=1)return res.status(409).json({error:'At least one administrator must remain.'});
+  Object.assign(target,updates);await target.save();
+  await auditAdmin(req,'user.update',String(target._id),updates);
+  res.json({user:{id:String(target._id),email:target.email,role:target.role,plan:target.plan}});
+}));
+app.delete('/api/admin/users/:id',asyncRoute(async(req,res)=>{
+  if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({error:'Invalid user ID.'});
+  if(req.params.id===String(req.user._id))return res.status(400).json({error:'You cannot delete your own administrator account here.'});
+  const target=await User.findById(req.params.id);
+  if(!target)return res.status(404).json({error:'User not found.'});
+  if(target.role==='admin'&&await User.countDocuments({role:'admin'})<=1)return res.status(409).json({error:'Cannot delete the last administrator.'});
+  await SavedAsset.deleteMany({owner:target._id});await User.deleteOne({_id:target._id});
+  await auditAdmin(req,'user.delete',String(target._id),{email:target.email});
+  res.json({ok:true});
+}));
+app.get('/api/admin/services',asyncRoute(async(_req,res)=>{
+  const settings=await AdminSetting.findOne({key:'platform'}).lean();
+  res.json({services:{database:mongoose.connection.readyState===1,ai:Boolean(process.env.AI_API_KEY),youtube:Boolean(process.env.YOUTUBE_API_KEY),jwt:Boolean(process.env.JWT_SECRET&&process.env.JWT_SECRET.length>=32),aiModel:process.env.AI_MODEL||'gpt-4o-mini',aiBaseUrlConfigured:Boolean(process.env.AI_BASE_URL)},settings:settings?.value||{tools:{seoStudio:true,keywordLab:true,titleGenerator:true,descriptionBuilder:true,tagsHashtags:true,channelAudit:true,competitorCompare:true,channelPlanner:true},maintenanceMode:false}});
+}));
+app.patch('/api/admin/settings',asyncRoute(async(req,res)=>{
+  const current=await AdminSetting.findOne({key:'platform'})||new AdminSetting({key:'platform',value:{}});
+  const incoming=req.body||{},allowedTools=['seoStudio','keywordLab','titleGenerator','descriptionBuilder','tagsHashtags','channelAudit','competitorCompare','channelPlanner'];
+  const tools={...(current.value?.tools||{})};
+  if(incoming.tools&&typeof incoming.tools==='object')for(const key of allowedTools)if(typeof incoming.tools[key]==='boolean')tools[key]=incoming.tools[key];
+  const maintenanceMode=typeof incoming.maintenanceMode==='boolean'?incoming.maintenanceMode:Boolean(current.value?.maintenanceMode);
+  current.value={tools,maintenanceMode};await current.save();
+  await auditAdmin(req,'settings.update','platform',{tools,maintenanceMode});
+  res.json({settings:current.value});
+}));
+app.get('/api/admin/audit',asyncRoute(async(req,res)=>{
+  const logs=await AdminAudit.find().populate('actor','email').sort({createdAt:-1}).limit(100).lean();
+  res.json({logs:logs.map(x=>({id:String(x._id),actor:x.actor?.email||'System',action:x.action,target:x.target,details:x.details,ip:x.ip,createdAt:x.createdAt}))});
+}));
 
 app.use('/api/seo',requireDatabase,requireAuth);
 const aiClient=()=>{if(!process.env.AI_API_KEY)throw new Error('AI_API_KEY is not configured on the server.');return new OpenAI({apiKey:process.env.AI_API_KEY,baseURL:process.env.AI_BASE_URL||undefined});};
@@ -160,5 +224,5 @@ app.post('/api/seo/competitor-compare',async(req,res)=>{
 app.post('/api/seo/analyze',async(req,res)=>{try{const match=String(req.body.url||'').match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);if(!match)return res.status(400).json({error:'Enter a valid YouTube video URL.'});if(!process.env.YOUTUBE_API_KEY)return res.status(503).json({error:'YOUTUBE_API_KEY is not configured on the server.'});const response=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id='+match[1]+'&key='+process.env.YOUTUBE_API_KEY);const data=await response.json();if(!response.ok)return res.status(502).json({error:data.error?.message||'YouTube API request failed.'});if(!data.items?.length)return res.status(404).json({error:'Video not found or not public.'});const v=data.items[0];res.json({result:{title:v.snippet.title,description:v.snippet.description,channel:v.snippet.channelTitle,tags:v.snippet.tags||[],publishedAt:v.snippet.publishedAt,views:v.statistics.viewCount||'0',likes:v.statistics.likeCount||'Not available',commentCount:v.statistics.commentCount||'Not available',note:'Public metadata only. Private impressions, CTR and retention require authorized YouTube Analytics access.'}});}catch(e){res.status(500).json({error:e.message||'Video analysis failed.'});}});
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:'Unexpected server error.'});});
 const port=Number(process.env.PORT||4000);
-async function start(){if(process.env.MONGODB_URI){try{await mongoose.connect(process.env.MONGODB_URI);console.log('MongoDB connected');}catch(e){console.error('MongoDB connection unavailable:',e.message);}}else{console.warn('MONGODB_URI is not configured. Starting in frontend/demo-ready mode; account features remain unavailable.');}if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32)console.warn('JWT_SECRET is missing or too short. Authentication endpoints remain unavailable until configured.');app.listen(port,'0.0.0.0',()=>console.log('VishuTube API listening on '+port));}
+async function start(){if(process.env.MONGODB_URI){try{await mongoose.connect(process.env.MONGODB_URI);console.log('MongoDB connected');const adminEmail=String(process.env.ADMIN_EMAIL||'').trim().toLowerCase();if(adminEmail){const promoted=await User.findOneAndUpdate({email:adminEmail},{$set:{role:'admin'}},{new:true});if(promoted)console.log('Configured administrator role for '+adminEmail);else console.warn('ADMIN_EMAIL account not found yet. Register this email, then restart the service to provision admin access.');}}catch(e){console.error('MongoDB connection unavailable:',e.message);}}else{console.warn('MONGODB_URI is not configured. Starting in frontend/demo-ready mode; account features remain unavailable.');}if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32)console.warn('JWT_SECRET is missing or too short. Authentication endpoints remain unavailable until configured.');app.listen(port,'0.0.0.0',()=>console.log('VishuTube API listening on '+port));}
 start().catch(e=>{console.error('Startup failed:',e.message);process.exit(1);});
