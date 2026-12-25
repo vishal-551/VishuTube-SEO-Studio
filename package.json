@@ -10,7 +10,7 @@
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm start -w server",
-    "desktop": "electron electron/main.cjs"
+    "desktop": "npm run build && electron electron/main.cjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
