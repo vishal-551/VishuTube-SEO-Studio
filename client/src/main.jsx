@@ -157,6 +157,7 @@ function App() {
     'Saved Work': 'Your locally saved creator assets.',
     History: 'Recent work created in this browser.',
     Settings: 'Manage your account, preferences and saved data.',
+    Admin: 'Platform administration and operational controls.',
     'Help & Guide': 'A quick guide to using Your SEO.'
   }[tab] || 'Your creator workspace.';
 
@@ -284,6 +285,7 @@ function App() {
       <div className="brand-lockup"><div className="brand-mark brand-mark-text">YS</div><div><b>Your SEO</b><span>YOUTUBE GROWTH STUDIO</span></div><button className="mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
       <div className="workspace-label">YOUR WORKSPACE <span className="beta-chip">BETA</span></div>
       {NAV.map(group => <div className="nav-group" key={group.group}><div className="nav-heading">{group.group}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-link ' + (tab === name ? 'selected' : '')} onClick={() => openTool(name)}><Icon size={17}/><span>{name}</span>{name === 'Saved Work' && displaySaved.length > 0 && <em>{displaySaved.length}</em>}</button>)}</div>)}
+      {currentUser?.role === 'admin' && <div className="nav-group"><div className="nav-heading">ADMINISTRATION</div><button className={'nav-link ' + (tab === 'Admin' ? 'selected' : '')} onClick={() => openTool('Admin')}><ShieldCheck size={17}/><span>Admin Dashboard</span></button></div>}
       <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Zap size={16}/></div><b>Creator toolkit</b><p>One workspace for planning, optimizing and organizing uploads.</p><button onClick={() => openTool('Help & Guide')}>Explore tools <ArrowRight size={13}/></button></div><div className="profile-row"><div className="profile-avatar">{currentUser?.email?.[0]?.toUpperCase() || 'U'}</div><div><b>{currentUser?.email || 'Guest workspace'}</b><span>{currentUser ? 'Cloud account' : 'Local profile'}</span></div><button title={currentUser ? 'Account' : 'Sign in'} onClick={() => setShowAuth(true)}><ShieldCheck size={16}/></button></div></div>
     </aside>
     {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation"/>}
@@ -311,11 +313,54 @@ function App() {
         {tab === 'Saved Work' && <LibraryView items={visibleSaved} storageLabel={currentUser ? 'to your account' : 'locally in this browser'} search={search} setSearch={setSearch} emptyTitle="No saved work yet" emptyText="Generate an asset and save it to build your library." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}} onDelete={deleteSaved}/>}
         {tab === 'History' && <LibraryView items={visibleHistory} search={search} setSearch={setSearch} emptyTitle="No activity yet" emptyText="Your recent workflows will appear here." onOpen={item => {setResult(item.data);setResultTitle(item.title);setTopic(item.topic);setTab(item.title);}}/>}
         {tab === 'Settings' && <SettingsView currentUser={currentUser}/>}
+        {tab === 'Admin' && (currentUser?.role === 'admin' ? <AdminDashboard apiUrl={apiUrl} authToken={authToken}/> : <div className="surface-card settings-panel"><h2>Administrator access required</h2><p className="settings-help">Sign in with the administrator account provisioned by the platform owner.</p></div>)}
         {tab === 'Help & Guide' && <HelpView onOpen={openTool}/>}
         <footer className="footer"><div><b>Your SEO</b><span>Creator tools, organized in one workspace.</span></div><span>Public beta · {apiConfigured ? 'Live workspace' : 'Demo mode'}</span></footer>
       </div>
     </main>
     {showAuth && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowAuth(false);}}><form className="setup-modal" onSubmit={submitAuth}><button type="button" className="modal-close" onClick={() => setShowAuth(false)}><X size={18}/></button><div className="modal-icon"><ShieldCheck size={20}/></div><div className="eyebrow">PERSONAL CREATOR WORKSPACE</div><h2>{currentUser ? 'Your account' : authMode === 'register' ? 'Create your account' : 'Sign in to your workspace'}</h2>{currentUser ? <><p>Signed in as {currentUser.email}. Your saved work is associated with this account.</p><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => {setShowAuth(false);openTool('Settings');}}>Settings</button><button type="button" className="secondary-button danger-button" onClick={deleteAccount}>Delete account</button><button type="button" className="primary-button" onClick={signOut}>Sign out</button></div></> : <><p>Create an account to keep saved SEO assets separate from other creators and sync them through the configured backend.</p><label className="field-label">EMAIL ADDRESS</label><input className="text-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="field-label">PASSWORD</label><input className="text-input" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="At least 8 characters"/><div className="modal-hint"><ShieldCheck size={15}/> Passwords are hashed on the backend. Never reuse a sensitive password.</div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create account' : 'I already have an account'}</button><button className="primary-button" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : 'Sign in'} <ArrowRight size={15}/></button></div></>}</form></div>}
+  </div>;
+}
+
+
+function AdminDashboard({apiUrl,authToken}) {
+  const [section,setSection]=useState('Overview');
+  const [overview,setOverview]=useState(null);
+  const [users,setUsers]=useState([]);
+  const [services,setServices]=useState(null);
+  const [logs,setLogs]=useState([]);
+  const [query,setQuery]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [page,setPage]=useState(1);
+  const [pages,setPages]=useState(1);
+  const [settings,setSettings]=useState(null);
+  const base=apiUrl.replace(/\/$/,'')+'/admin';
+  const headers={Authorization:'Bearer '+authToken,'Content-Type':'application/json'};
+  async function request(path,options={}){const r=await fetch(base+path,{...options,headers:{...headers,...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Admin request failed.');return d;}
+  async function load(){
+    if(!authToken)return;setBusy(true);setError('');
+    try{
+      const [o,s]=await Promise.all([request('/overview'),request('/services')]);
+      setOverview(o);setServices(s.services);setSettings(s.settings);
+      if(section==='Users'){const u=await request('/users?page='+page+'&q='+encodeURIComponent(query));setUsers(u.users);setPages(u.pages);}
+      if(section==='Audit'){const a=await request('/audit');setLogs(a.logs);}
+    }catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  useEffect(()=>{load();},[section,page]);
+  async function searchUsers(e){e?.preventDefault();setPage(1);setBusy(true);try{const d=await request('/users?page=1&q='+encodeURIComponent(query));setUsers(d.users);setPages(d.pages);}catch(e){setError(e.message);}finally{setBusy(false);}}
+  async function updateUser(id,field,value){try{await request('/users/'+id,{method:'PATCH',body:JSON.stringify({[field]:value})});await searchUsers();}catch(e){setError(e.message);}}
+  async function deleteUser(id,email){if(!window.confirm('Delete '+email+' and all saved assets?'))return;try{await request('/users/'+id,{method:'DELETE'});await searchUsers();}catch(e){setError(e.message);}}
+  async function saveSettings(next){setSettings(next);try{const d=await request('/settings',{method:'PATCH',body:JSON.stringify(next)});setSettings(d.settings);}catch(e){setError(e.message);}}
+  const tabs=['Overview','Users','Services & Tools','Audit'];
+  return <div className="admin-wrap">
+    <div className="admin-head"><div><div className="eyebrow">SECURE CONTROL CENTER</div><h2>Platform administration</h2><p>Manage accounts, plans, service readiness and product availability.</p></div><button className="secondary-button" onClick={load}><Activity size={14}/> Refresh</button></div>
+    <div className="admin-tabs">{tabs.map(t=><button key={t} className={section===t?'active':''} onClick={()=>setSection(t)}>{t}</button>)}</div>
+    {error&&<div className="notice">{error}</div>}{busy&&<p className="admin-muted">Loading administrator data…</p>}
+    {section==='Overview'&&overview&&<><div className="metrics-grid admin-metrics"><Metric icon={Activity} label="REGISTERED USERS" value={overview.overview.users} note="All platform accounts"/><Metric icon={ShieldCheck} label="ADMINISTRATORS" value={overview.overview.admins} note="Privileged accounts"/><Metric icon={Bookmark} label="SAVED ASSETS" value={overview.overview.savedAssets} note="Across all users"/><Metric icon={Gauge} label="DATABASE" value={services?.database?'Online':'Offline'} note="MongoDB connection"/></div><div className="surface-card admin-card"><h3>Recently registered users</h3>{overview.recentUsers.map(u=><div className="admin-row" key={u._id}><div><b>{u.email}</b><small>{new Date(u.createdAt).toLocaleString()}</small></div><span>{u.role} · {u.plan}</span></div>)}</div></>}
+    {section==='Users'&&<div className="surface-card admin-card"><form className="admin-search" onSubmit={searchUsers}><input className="text-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search users by email"/><button className="primary-button">Search</button></form>{users.map(u=><div className="admin-user" key={u._id}><div className="admin-user-info"><b>{u.email}</b><small>Joined {new Date(u.createdAt).toLocaleDateString()}</small></div><label>Role<select value={u.role} onChange={e=>updateUser(u._id,'role',e.target.value)}><option value="user">User</option><option value="admin">Admin</option></select></label><label>Plan<select value={u.plan} onChange={e=>updateUser(u._id,'plan',e.target.value)}><option value="free">Free</option><option value="pro">Pro</option><option value="business">Business</option></select></label><button className="secondary-button danger-button" onClick={()=>deleteUser(u._id,u.email)}>Delete</button></div>)}<div className="admin-pagination"><button className="secondary-button" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pages}</span><button className="secondary-button" disabled={page>=pages} onClick={()=>setPage(p=>p+1)}>Next</button></div></div>}
+    {section==='Services & Tools'&&services&&<><div className="surface-card admin-card"><h3>Backend service status</h3><p className="settings-help">Secret values are never returned to the browser. Configure credentials in Render Environment.</p>{[['MongoDB database',services.database],['OpenAI / AI provider',services.ai],['YouTube Data API',services.youtube],['JWT authentication',services.jwt],['Custom AI base URL',services.aiBaseUrlConfigured]].map(([n,v])=><Integration key={n} name={n} detail={v?'Backend configuration detected':'Not configured'} status={v?'Ready':'Missing'}/>) }<Integration name="AI model" detail="Backend model selection" status={services.aiModel}/></div><div className="surface-card admin-card"><h3>SEO tool availability</h3><p className="settings-help">Switch tools on or off for all users. Changes are saved in MongoDB.</p>{settings&&Object.entries(settings.tools||{}).map(([key,value])=><label className="admin-toggle" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase())}</span><input type="checkbox" checked={Boolean(value)} onChange={e=>saveSettings({...settings,tools:{...settings.tools,[key]:e.target.checked}})}/></label>)}<label className="admin-toggle maintenance"><span>Maintenance mode (control flag)</span><input type="checkbox" checked={Boolean(settings?.maintenanceMode)} onChange={e=>saveSettings({...settings,maintenanceMode:e.target.checked})}/></label><p className="settings-help">Maintenance mode is stored as a platform flag; it does not yet block requests.</p></div></>}
+    {section==='Audit'&&<div className="surface-card admin-card"><h3>Administrator audit log</h3>{logs.length?logs.map(l=><div className="admin-row" key={l.id}><div><b>{l.action}</b><small>{l.actor} · {l.target}</small></div><span>{new Date(l.createdAt).toLocaleString()}</span></div>):<p className="admin-muted">No administrator actions recorded yet.</p>}</div>}
   </div>;
 }
 
