@@ -20,7 +20,7 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 - JSON export and copy actions
 - Demo Mode for exploring the UI without API keys or a database
 
-**Demo Mode uses clearly labelled sample/local preview output. It is not live AI generation, real keyword volume, or live YouTube analytics.** Live features are enabled in a later integration phase after the backend and provider credentials are configured.
+**Demo Mode uses clearly labelled sample/local preview output. It is not live AI generation, real keyword volume, or live YouTube analytics.** Live AI and YouTube metadata features require the backend and provider credentials to be configured.
 
 ### Backend
 - Express API service
@@ -38,7 +38,7 @@ An AI-ready YouTube creator workspace for planning and organizing video metadata
 - Database: MongoDB Atlas / Mongoose (account storage implemented; requires configuration)
 - AI: OpenAI-compatible API (server endpoint implemented; requires provider key)
 - Hosting: Render Blueprint configuration
-- Desktop shell: Electron scaffold
+- Desktop: Electron with Windows installer and portable build configuration
 
 ## Run locally — frontend first
 
@@ -104,7 +104,7 @@ Never put provider secrets in Vite variables or browser storage. Only the non-se
 - Browser-local history is not yet cloud-synced. Email verification, password reset, OAuth sign-in and account deletion are not implemented.
 - Do not deploy account features until you have configured MongoDB Atlas, a strong JWT secret, HTTPS and the allowed frontend origin.
 
-## Important limitations
+## Build verification\n\nA GitHub Actions workflow is configured to install dependencies, check backend JavaScript syntax and build the frontend. A separate Windows workflow packages NSIS and portable EXE artifacts. A successful CI run and downloadable release artifact have not yet been confirmed.\n\n## Important limitations
 
 - Keyword ideas are brainstormed suggestions, not measured search volume or difficulty.
 - Public YouTube Data API metadata does not expose private impressions, CTR or audience retention.
