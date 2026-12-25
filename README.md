@@ -60,7 +60,7 @@ Create a `.env` file in the server directory when you are ready to configure the
 
 The server can start without MongoDB or JWT configuration for deployment readiness, but authentication and database features will not work until those values are supplied.
 
-## Desktop shell\n\nBuild the web frontend and open the Electron shell:\n\n\`\`\`bash\nnpm install\nnpm run desktop\n\`\`\`\n\nThis launches the built local web interface in an Electron window. A distributable installer (Windows/macOS/Linux packaging and signing) is a separate release step and is not configured yet.\n\n## Render deployment
+## Installable web app\n\nThe frontend includes a web app manifest, an app icon and a service worker for the cached application shell. After the site is deployed over HTTPS, supported browsers can offer an **Install app** or **Add to Home Screen** option. The UI and cached shell can reopen offline after a successful first load; live AI/API calls still require an internet connection and a configured backend.\n\n## Desktop shell\n\nBuild the web frontend and open the Electron shell:\n\n\`\`\`bash\nnpm install\nnpm run desktop\n\`\`\`\n\nThis launches the built local web interface in an Electron window. A distributable installer (Windows/macOS/Linux packaging and signing) is a separate release step and is not configured yet.\n\n## Render deployment
 
 The repository includes `render.yaml` for:
 - `vishutube-seo-web`: static React/Vite frontend
