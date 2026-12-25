@@ -9,6 +9,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 
 const app=express();
+app.set('trust proxy',1);
 app.disable('x-powered-by');
 app.use(helmet({crossOriginResourcePolicy:false}));
 const allowedOrigins=(process.env.CLIENT_ORIGIN||'').split(',').map(value=>value.trim()).filter(Boolean);
