@@ -238,4 +238,10 @@ function HelpView({onOpen}) {
   return <div className="help-layout"><div className="surface-card guide-card"><div className="eyebrow">QUICK START</div><h2>From idea to upload-ready draft.</h2><p>VishuTube keeps the creator workflow simple. Begin with a topic, choose a tool and refine the output.</p>{guides.map(([title,desc],i) => <div className="guide-step" key={title}><span>{String(i+1).padStart(2,'0')}</span><div><b>{title}</b><p>{desc}</p></div></div>)}</div><div className="surface-card guide-links"><h3>Open a tool</h3>{['SEO Studio','Keyword Lab','Title Generator','Description Builder','Tags & Hashtags','Video Analyzer'].map(name => <button className="guide-link" key={name} onClick={() => onOpen(name)}>{name}<ArrowRight size={14}/></button>)}</div></div>;
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {\n  window.addEventListener('load', () => {\n    navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline app shell registration failed:', error));\n  });\n}\n\ncreateRoot(document.getElementById('root')).render(<App/>);
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline app shell registration failed:', error));
+  });
+}
+
+createRoot(document.getElementById('root')).render(<App/>);
