@@ -10,10 +10,39 @@
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm start -w server",
-    "desktop": "npm run build && electron electron/main.cjs"
+    "desktop": "npm run build && electron electron/main.cjs",
+    "package:win": "npm run build && electron-builder --win nsis portable"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
-    "electron": "^34.0.0"
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.vishutube.seostudio",
+    "productName": "VishuTube SEO Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "client/dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "VishuTube-SEO-Studio-${version}-Portable.exe"
+    }
   }
 }
