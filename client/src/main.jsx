@@ -340,7 +340,7 @@ function HelpView({onOpen}) {
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline app shell registration failed:', error));
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(error => console.warn('Offline app shell registration failed:', error));
   });
 }
 
