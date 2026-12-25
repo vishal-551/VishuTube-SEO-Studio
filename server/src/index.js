@@ -90,6 +90,13 @@ app.get('/api/admin/audit',asyncRoute(async(req,res)=>{
 }));
 
 app.use('/api/seo',requireDatabase,requireAuth);
+app.use('/api/seo',asyncRoute(async(req,res,next)=>{
+  const settings=await AdminSetting.findOne({key:'platform'}).lean();
+  const path=req.path;
+  const key=path==='/keywords'?'keywordLab':path==='/channel-audit'?'channelAudit':path==='/competitor-compare'?'competitorCompare':path==='/ideas'?'channelPlanner':path==='/generate'?({ 'Title Generator':'titleGenerator','Description Builder':'descriptionBuilder','Tags & Hashtags':'tagsHashtags','SEO Studio':'seoStudio' }[String(req.body.tool||'SEO Studio')]||'seoStudio'):path==='/analyze'?'channelAudit':null;
+  if(key&&settings?.value?.tools?.[key]===false)return res.status(403).json({error:'This SEO tool is currently disabled by the administrator.'});
+  next();
+}));
 const aiClient=()=>{if(!process.env.AI_API_KEY)throw new Error('AI_API_KEY is not configured on the server.');return new OpenAI({apiKey:process.env.AI_API_KEY,baseURL:process.env.AI_BASE_URL||undefined});};
 const askAI=async(system,user,temperature=.6)=>{const r=await aiClient().chat.completions.create({model:process.env.AI_MODEL||'gpt-4o-mini',temperature,response_format:{type:'json_object'},messages:[{role:'system',content:system},{role:'user',content:user}]});return JSON.parse(r.choices[0].message.content);};
 app.get('/api/health',(_req,res)=>res.json({ok:true,service:'Your SEO',database:mongoose.connection.readyState===1?'connected':'disconnected',features:{auth:mongoose.connection.readyState===1&&Boolean(process.env.JWT_SECRET&&process.env.JWT_SECRET.length>=32),ai:Boolean(process.env.AI_API_KEY),youtube:Boolean(process.env.YOUTUBE_API_KEY)}}));
