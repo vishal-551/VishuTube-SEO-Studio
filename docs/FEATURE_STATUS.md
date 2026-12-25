@@ -5,7 +5,7 @@
 | Responsive dashboard and navigation | Implemented |
 | AI title/description/tag/hashtag generator | Implemented; requires AI provider key |
 | Keyword and long-tail idea generation | Implemented; estimates are not real search-volume metrics |
-| Public YouTube video metadata analyzer | Implemented; requires YouTube Data API key |
+| Public YouTube channel audit and video metadata analyzer | Implemented; requires YouTube Data API key |
 | Topic and positioning idea generator | Implemented |
 | MongoDB user registration and login API | Implemented; requires MongoDB |
 | Browser sign-in/register interface | Implemented |
