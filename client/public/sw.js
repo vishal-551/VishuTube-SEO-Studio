@@ -1,4 +1,4 @@
-const CACHE = 'vishutube-shell-v1';
+const CACHE = 'vishutube-shell-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', event => {
@@ -16,8 +16,10 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put('/index.html', copy));
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put('/index.html', copy));
+      }
       return response;
     }).catch(() => caches.match('/index.html')));
     return;
@@ -31,7 +33,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE).then(cache => cache.put(request, copy));
         }
         return response;
-      });
+      }).catch(() => cached);
       return cached || network;
     }));
   }
