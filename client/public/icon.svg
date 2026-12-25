@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#171326"/>
-  <rect x="62" y="102" width="388" height="308" rx="78" fill="#ed365d"/>
-  <path d="M218 184c-13-8-29 1-29 16v112c0 15 16 24 29 16l96-56c14-8 14-24 0-32z" fill="#fff"/>
+  <rect x="52" y="52" width="408" height="408" rx="104" fill="#805ce5"/>
+  <path d="M125 165h262v54h-98v128h-66V219h-98z" fill="#fff"/>
+  <path d="M225 252h65l-32 95h-2z" fill="#cbbcff"/>
+  <text x="256" y="414" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="700" fill="#fff">SEO</text>
 </svg>

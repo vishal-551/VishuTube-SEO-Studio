@@ -246,7 +246,7 @@ function App() {
     if (!result) return;
     const blob = new Blob([JSON.stringify({ title: resultTitle, topic: tab === 'Channel Audit' ? videoUrl : topic, createdAt: new Date().toISOString(), result }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
-    a.href = url; a.download = 'vishutube-seo-result.json'; a.click(); URL.revokeObjectURL(url);
+    a.href = url; a.download = 'your-seo-result.json'; a.click(); URL.revokeObjectURL(url);
   }
   function clearResult() { setResult(null); setNotice(''); }
   async function testApiConnection() {
@@ -278,7 +278,7 @@ function App() {
 
   return <div className="shell">
     <aside className={'sidebar ' + (mobileOpen ? 'sidebar-open' : '')}>
-      <div className="brand-lockup"><div className="brand-mark"><Youtube size={21}/></div><div><b>VishuTube</b><span>SEO STUDIO</span></div><button className="mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
+      <div className="brand-lockup"><div className="brand-mark brand-mark-text">YS</div><div><b>Your SEO</b><span>YOUTUBE GROWTH STUDIO</span></div><button className="mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
       <div className="workspace-label">YOUR WORKSPACE <span className="beta-chip">BETA</span></div>
       {NAV.map(group => <div className="nav-group" key={group.group}><div className="nav-heading">{group.group}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-link ' + (tab === name ? 'selected' : '')} onClick={() => openTool(name)}><Icon size={17}/><span>{name}</span>{name === 'Saved Work' && displaySaved.length > 0 && <em>{displaySaved.length}</em>}</button>)}</div>)}
       <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Zap size={16}/></div><b>Creator toolkit</b><p>One workspace for planning, optimizing and organizing uploads.</p><button onClick={() => openTool('Help & Guide')}>Explore tools <ArrowRight size={13}/></button></div><div className="profile-row"><div className="profile-avatar">{currentUser?.email?.[0]?.toUpperCase() || 'U'}</div><div><b>{currentUser?.email || 'Guest workspace'}</b><span>{currentUser ? 'Cloud account' : 'Local profile'}</span></div><button title={currentUser ? 'Account' : 'Sign in'} onClick={() => setShowAuth(true)}><ShieldCheck size={16}/></button></div></div>
@@ -335,7 +335,7 @@ function SettingsView({apiUrl, setApiUrl, onSave, onTest, testBusy, apiHealth, o
 function Integration({name, detail, status}) { return <div className="integration-row"><div><b>{name}</b><small>{detail}</small></div><span>{status}</span></div>; }
 function HelpView({onOpen}) {
   const guides = [['Start with a topic','Enter a specific working title or describe the video you plan to publish.'],['Choose the right workflow','Use SEO Studio for a complete draft, or open a focused tool for keywords, titles, descriptions and tags.'],['Review before publishing','Outputs are suggestions. Verify claims, timestamps, spelling and relevance.'],['Connect services later','Add your backend API URL in Settings after the server and provider credentials are configured.']];
-  return <div className="help-layout"><div className="surface-card guide-card"><div className="eyebrow">QUICK START</div><h2>From idea to upload-ready draft.</h2><p>VishuTube keeps the creator workflow simple. Begin with a topic, choose a tool and refine the output.</p>{guides.map(([title,desc],i) => <div className="guide-step" key={title}><span>{String(i+1).padStart(2,'0')}</span><div><b>{title}</b><p>{desc}</p></div></div>)}</div><div className="surface-card guide-links"><h3>Open a tool</h3>{['SEO Studio','Keyword Lab','Title Generator','Description Builder','Tags & Hashtags','Channel Audit'].map(name => <button className="guide-link" key={name} onClick={() => onOpen(name)}>{name}<ArrowRight size={14}/></button>)}</div></div>;
+  return <div className="help-layout"><div className="surface-card guide-card"><div className="eyebrow">QUICK START</div><h2>From idea to upload-ready draft.</h2><p>Your SEO keeps the creator workflow simple. Begin with a topic, choose a tool and refine the output.</p>{guides.map(([title,desc],i) => <div className="guide-step" key={title}><span>{String(i+1).padStart(2,'0')}</span><div><b>{title}</b><p>{desc}</p></div></div>)}</div><div className="surface-card guide-links"><h3>Open a tool</h3>{['SEO Studio','Keyword Lab','Title Generator','Description Builder','Tags & Hashtags','Channel Audit'].map(name => <button className="guide-link" key={name} onClick={() => onOpen(name)}>{name}<ArrowRight size={14}/></button>)}</div></div>;
 }
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
