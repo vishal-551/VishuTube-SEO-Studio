@@ -1,5 +1,5 @@
 const BASE = new URL('./', self.registration.scope).pathname;
-const CACHE = 'vishutube-shell-v3';
+const CACHE = 'your-seo-shell-v4';
 const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'icon.svg'];
 
 self.addEventListener('install', event => {

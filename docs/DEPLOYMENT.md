@@ -7,7 +7,7 @@
 4. Set AI_API_KEY, optional AI_BASE_URL, and YOUTUBE_API_KEY in the API service environment.
 5. Set CLIENT_ORIGIN to the exact deployed frontend origin, e.g. https://your-site.onrender.com.
 6. Set VITE_API_URL on the static frontend to https://your-api.onrender.com/api, then redeploy the frontend.
-7. Confirm the API /api/health response reports database connected and test registration, sign-in, SEO generation and video analysis.
+7. Confirm the API /api/health response reports database connected and test registration, sign-in, SEO generation and channel audit.
 
 ## Secrets
 Never place provider keys in VITE_* variables. Vite variables are public in the browser bundle. Only VITE_API_URL belongs in the frontend.

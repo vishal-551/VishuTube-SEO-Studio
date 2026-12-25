@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "VishuTube SEO Studio",
-  "short_name": "VishuTube",
-  "description": "A creator workspace for YouTube SEO planning, metadata drafts and publishing workflows.",
+  "name": "Your SEO — YouTube Growth Studio",
+  "short_name": "Your SEO",
+  "description": "A creator workspace for YouTube SEO planning, channel audits and publishing workflows.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -15,7 +15,7 @@
   ],
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

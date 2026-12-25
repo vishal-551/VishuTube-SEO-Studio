@@ -1,6 +1,6 @@
 # Your SEO
 
-An AI-ready YouTube creator workspace for planning and organizing video metadata. The web interface includes a responsive dashboard, SEO workflows, keyword ideation, title and description drafting, tags and hashtags, channel audit and video analysis preparation, channel planning, local saved work, and workspace settings.
+An AI-ready YouTube creator workspace for planning and organizing video metadata. The web interface includes a responsive dashboard, SEO workflows, keyword ideation, title and description drafting, tags and hashtags, channel audit and growth recommendations, channel planning, local saved work, and workspace settings.
 
 ## Current build status
 
@@ -82,10 +82,10 @@ This launches the built local web interface in an Electron window. To create Win
 ## Render deployment
 
 The repository includes `render.yaml` for:
-- `vishutube-seo-web`: static React/Vite frontend
-- `vishutube-seo-api`: Node/Express API
+- `your-seo-web`: static React/Vite frontend
+- `your-seo-api`: Node/Express API
 
-The frontend can be used in Demo Mode with no API URL. When the API is deployed and configured, open **Settings** in the app and add the backend base URL ending in `/api`.
+The frontend can be used in Demo Mode with no API URL. The API endpoint is injected automatically by the Render Blueprint. Users never configure an API URL in the website.
 
 The backend needs these environment variables for full functionality:
 - `MONGODB_URI`: MongoDB Atlas connection string
@@ -107,7 +107,7 @@ Never put provider secrets in Vite variables or browser storage. Only the non-se
 
 ## Build verification
 
-A GitHub Actions workflow is configured to install dependencies, check backend JavaScript syntax and build the frontend. A separate Windows workflow packages NSIS and portable EXE artifacts. A successful CI run and downloadable release artifact have not yet been confirmed.
+A GitHub Actions workflow is configured to install dependencies, check backend JavaScript syntax and build the frontend. A separate Windows workflow packages NSIS and portable EXE artifacts. CI build and GitHub Pages deployment were verified successfully on December 25, 2026. Live provider integration still requires deployment credentials.
 
 ## Important limitations
 
