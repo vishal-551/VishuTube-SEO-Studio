@@ -60,7 +60,7 @@ Create a `.env` file in the server directory when you are ready to configure the
 
 The server can start without MongoDB or JWT configuration for deployment readiness, but authentication and database features will not work until those values are supplied.
 
-## Render deployment
+## Desktop shell\n\nBuild the web frontend and open the Electron shell:\n\n\`\`\`bash\nnpm install\nnpm run desktop\n\`\`\`\n\nThis launches the built local web interface in an Electron window. A distributable installer (Windows/macOS/Linux packaging and signing) is a separate release step and is not configured yet.\n\n## Render deployment
 
 The repository includes `render.yaml` for:
 - `vishutube-seo-web`: static React/Vite frontend
