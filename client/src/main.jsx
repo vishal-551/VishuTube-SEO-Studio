@@ -96,9 +96,32 @@ function App() {
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('vt_setup_done') === 'yes');
   const [search, setSearch] = useState('');
   const [activeSection, setActiveSection] = useState('All');
+  const [authToken, setAuthToken] = useState(() => localStorage.getItem('vt_auth_token') || '');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => { localStorage.setItem('vt_saved', JSON.stringify(saved)); }, [saved]);
   useEffect(() => { localStorage.setItem('vt_history', JSON.stringify(history.slice(0, 30))); }, [history]);
+  useEffect(() => {
+    if (!authToken || !apiConfigured) return;
+    let cancelled = false;
+    const headers = { Authorization: 'Bearer ' + authToken };
+    Promise.all([
+      fetch(apiUrl.replace(/\/$/, '') + '/auth/me', { headers }).then(r => r.ok ? r.json() : Promise.reject()),
+      fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { headers }).then(r => r.ok ? r.json() : Promise.reject())
+    ]).then(([account, workspace]) => {
+      if (cancelled) return;
+      setCurrentUser(account.user);
+      setSaved(workspace.assets || []);
+    }).catch(() => {
+      if (!cancelled) { localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); setNotice('Your cloud session expired. Please sign in again.'); }
+    });
+    return () => { cancelled = true; };
+  }, [authToken, apiUrl]);
 
   const apiConfigured = Boolean(apiUrl.trim());
   const navItems = NAV.flatMap(g => g.items);
@@ -130,7 +153,7 @@ function App() {
       if (apiConfigured) {
         const body = tab === 'Video Analyzer' ? { url: videoUrl } : { topic, contentType: format, tone: style, language: 'English' };
         const response = await fetch(apiUrl.replace(/\/$/, '') + route, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+          method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body)
         });
         data = await response.json();
         if (!response.ok) throw new Error(data.error || 'The API request failed.');
@@ -152,10 +175,31 @@ function App() {
     const text = Array.isArray(value) ? value.map(v => typeof v === 'object' ? JSON.stringify(v) : v).join('\n') : typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value);
     navigator.clipboard?.writeText(text).then(() => setNotice('Copied to clipboard.')).catch(() => setNotice('Clipboard access is unavailable in this browser.'));
   }
-  function saveCurrent() {
+  async function saveCurrent() {
     if (!result) return;
+    if (authToken && apiConfigured) {
+      try {
+        const response = await fetch(apiUrl.replace(/\/$/, '') + '/workspace/assets', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ title: resultTitle, topic, data: result }) });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Cloud save failed.');
+        setSaved(old => [payload.asset, ...old]); setNotice('Saved to your account workspace.'); return;
+      } catch (error) { setNotice(error.message); return; }
+    }
     setSaved(old => [{ id: Date.now(), title: resultTitle, topic, date: new Date().toLocaleString(), data: result }, ...old]);
-    setNotice('Saved to this browser.');
+    setNotice('Saved to this browser. Sign in after backend setup to sync across devices.');
+  }
+  async function submitAuth(event) {
+    event.preventDefault(); setAuthBusy(true); setNotice('');
+    try {
+      if (!apiConfigured) throw new Error('Account sign-in needs the deployed backend URL in Settings.');
+      const response = await fetch(apiUrl.replace(/\/$/, '') + (authMode === 'register' ? '/auth/register' : '/auth/login'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: authEmail, password: authPassword }) });
+      const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'Account request failed.');
+      localStorage.setItem('vt_auth_token', payload.token); setAuthToken(payload.token); setCurrentUser(payload.user); setSaved([]); setHistory([]); setShowAuth(false); setAuthPassword(''); setNotice('Signed in. Your personal workspace is ready.');
+    } catch (error) { setNotice(error.message); } finally { setAuthBusy(false); }
+  }
+  function signOut() {
+    localStorage.removeItem('vt_auth_token'); setAuthToken(''); setCurrentUser(null); setSaved([]); setHistory([]); setShowAuth(false);
+    setNotice('Signed out. This browser is back in local demo mode.');
   }
   function exportCurrent() {
     if (!result) return;
@@ -182,11 +226,11 @@ function App() {
       <div className="brand-lockup"><div className="brand-mark"><Youtube size={21}/></div><div><b>VishuTube</b><span>SEO STUDIO</span></div><button className="mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
       <div className="workspace-label">YOUR WORKSPACE <span className="beta-chip">BETA</span></div>
       {NAV.map(group => <div className="nav-group" key={group.group}><div className="nav-heading">{group.group}</div>{group.items.map(([name, Icon]) => <button key={name} className={'nav-link ' + (tab === name ? 'selected' : '')} onClick={() => openTool(name)}><Icon size={17}/><span>{name}</span>{name === 'Saved Work' && saved.length > 0 && <em>{saved.length}</em>}</button>)}</div>)}
-      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Zap size={16}/></div><b>Creator toolkit</b><p>One workspace for planning, optimizing and organizing uploads.</p><button onClick={() => openTool('Help & Guide')}>Explore tools <ArrowRight size={13}/></button></div><div className="profile-row"><div className="profile-avatar">V</div><div><b>Creator workspace</b><span>Local profile</span></div><button title="Settings" onClick={() => openTool('Settings')}><Settings size={16}/></button></div></div>
+      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Zap size={16}/></div><b>Creator toolkit</b><p>One workspace for planning, optimizing and organizing uploads.</p><button onClick={() => openTool('Help & Guide')}>Explore tools <ArrowRight size={13}/></button></div><div className="profile-row"><div className="profile-avatar">{currentUser?.email?.[0]?.toUpperCase() || 'U'}</div><div><b>{currentUser?.email || 'Guest workspace'}</b><span>{currentUser ? 'Cloud account' : 'Local profile'}</span></div><button title={currentUser ? 'Account' : 'Sign in'} onClick={() => setShowAuth(true)}><ShieldCheck size={16}/></button></div></div>
     </aside>
     {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation"/>}
     <main className="main-area">
-      <header className="topbar"><div className="top-left"><button className="menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumbs"><span>Workspace</span><i>/</i><b>{tab}</b></div></div><div className="top-actions"><div className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'API URL added' : 'Demo mode'}</div><button className="help-button" onClick={() => openTool('Help & Guide')}><CircleHelp size={17}/></button><button className="top-avatar" onClick={() => openTool('Settings')}>V</button></div></header>
+      <header className="topbar"><div className="top-left"><button className="menu-toggle" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumbs"><span>Workspace</span><i>/</i><b>{tab}</b></div></div><div className="top-actions"><div className={'connection-pill ' + (apiConfigured ? 'connected' : '')}><i/>{apiConfigured ? 'API URL added' : 'Demo mode'}</div><button className="help-button" onClick={() => openTool('Help & Guide')}><CircleHelp size={17}/></button><button className="top-avatar" onClick={() => setShowAuth(true)} title={currentUser ? currentUser.email : 'Sign in or create account'}>{currentUser?.email?.[0]?.toUpperCase() || 'U'}</button></div></header>
       <div className="page-wrap">
         <div className="page-heading"><div><div className="eyebrow">YOUTUBE CREATOR WORKSPACE</div><h1>{tab === 'Overview' ? 'Make every upload count.' : tab}</h1><p>{pageSubtitle}</p></div><button className="outline-button" onClick={() => setShowSetup(true)}><Settings size={15}/> Setup</button></div>
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice('')}><X size={15}/></button></div>}
@@ -213,6 +257,7 @@ function App() {
         <footer className="footer"><div><b>VishuTube SEO Studio</b><span>Creator tools, organized in one workspace.</span></div><span>Public beta · {apiConfigured ? 'Custom API mode' : 'Demo mode'}</span></footer>
       </div>
     </main>
+    {showAuth && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowAuth(false);}}><form className="setup-modal" onSubmit={submitAuth}><button type="button" className="modal-close" onClick={() => setShowAuth(false)}><X size={18}/></button><div className="modal-icon"><ShieldCheck size={20}/></div><div className="eyebrow">PERSONAL CREATOR WORKSPACE</div><h2>{currentUser ? 'Your account' : authMode === 'register' ? 'Create your account' : 'Sign in to your workspace'}</h2>{currentUser ? <><p>Signed in as {currentUser.email}. Your saved work is associated with this account.</p><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => {setShowAuth(false);openTool('Settings');}}>Settings</button><button type="button" className="primary-button" onClick={signOut}>Sign out</button></div></> : <><p>Create an account to keep saved SEO assets separate from other creators and sync them through the configured backend.</p><label className="field-label">EMAIL ADDRESS</label><input className="text-input" type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/><label className="field-label">PASSWORD</label><input className="text-input" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} minLength={8} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="At least 8 characters"/><div className="modal-hint"><ShieldCheck size={15}/> Passwords are hashed on the backend. Never reuse a sensitive password.</div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'Create account' : 'I already have an account'}</button><button className="primary-button" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'register' ? 'Create account' : 'Sign in'} <ArrowRight size={15}/></button></div></>}</form></div>}
     {showSetup && <div className="modal-backdrop" onMouseDown={e => {if (e.target === e.currentTarget) setShowSetup(false);}}><div className="setup-modal"><button className="modal-close" onClick={() => setShowSetup(false)}><X size={18}/></button><div className="modal-icon"><Settings size={20}/></div><div className="eyebrow">WORKSPACE CONFIGURATION</div><h2>Set up your workspace</h2><p>Use Demo Mode now, or add your backend URL when your API is ready. API keys should stay on the server, never in this browser.</p><label className="field-label">BACKEND API BASE URL (OPTIONAL)</label><input className="text-input" value={apiUrl} onChange={e => setApiUrl(e.target.value)} placeholder="https://your-api.onrender.com/api"/><div className="modal-hint"><ShieldCheck size={15}/> Leave blank to keep using local demo previews.</div><div className="modal-actions"><button className="secondary-button" onClick={() => {setApiUrl('');localStorage.removeItem('vt_api_url');localStorage.setItem('vt_setup_done','yes');setSetupDone(true);setShowSetup(false);setNotice('Demo Mode enabled. Workspace preferences saved on this device.');}}>Use Demo Mode</button><button className="primary-button" onClick={runSetup}>Save settings <ArrowRight size={15}/></button></div></div></div>}
   </div>;
 }
